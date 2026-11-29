@@ -28,6 +28,7 @@
 #   they are typed Payslip here, dated by the Payment Date and titled by the pay
 #   period's month: "Workday Payslip 2026-06" (workday_payslip()).
 # Pure Telecom bills: by billing period, not bill date (pure_title()).
+# Manuals: Manufacturer field and upload date (finish_manual()).
 # Figures (custom fields): see bill_figures() below. Flogas bills read from an
 #   estimated meter reading get the "Estimated read" tag (estimated_read()).
 # Anything else is left untouched. Checked against all 24 Flogas bills in prod
@@ -299,6 +300,38 @@ def estimated_read(title, content):
     return any(present == "E" for _, present in reads)
 
 
+# Manuals: Manufacturer from the manufacturers list in rules.yaml (title first, then
+# the start of the text), and the upload date instead of a print date from the text.
+RULES_FILE = os.environ.get("PAPERLESS_RULES_FILE", "/usr/src/paperless/scripts/rules.yaml")
+
+
+def manufacturer(title, content, brands=None):
+    """Returns the brand name for a manual, or None."""
+    if brands is None:
+        import yaml
+        with open(RULES_FILE) as f:
+            brands = yaml.safe_load(f).get("manufacturers", [])
+    for text in (title or "", (content or "")[:4000]):
+        for b in brands:
+            if re.search(b["match"], text, re.I):
+                return b["name"]
+    return None
+
+
+def finish_manual(doc):
+    from django.utils import timezone
+    added = timezone.localtime(doc.added).date()
+    if doc.created != added:
+        doc.created = added
+        doc.save()
+        print(f"post_consume: manual {doc.pk} dated {added} (upload date)")
+    brand = manufacturer(doc.title, doc.content)
+    if brand:
+        set_fields(doc, {"Manufacturer": brand})
+    else:
+        print(f"post_consume: manual {doc.pk} '{doc.title}': no manufacturer matched")
+
+
 def set_fields(doc, values):
     from documents.models import CustomField, CustomFieldInstance
     for fname, value in values.items():
@@ -306,7 +339,8 @@ def set_fields(doc, values):
         if not field:
             print(f"post_consume: custom field '{fname}' missing; skipped")
             continue
-        store = {"monetary": "value_monetary", "integer": "value_int", "float": "value_float"}[field.data_type]
+        store = {"monetary": "value_monetary", "integer": "value_int", "float": "value_float",
+                 "string": "value_text"}[field.data_type]
         if field.data_type == "monetary":
             value = f"EUR{value:.2f}"
         CustomFieldInstance.objects.update_or_create(document=doc, field=field, defaults={store: value})
@@ -317,6 +351,12 @@ def set_fields(doc, values):
 def main():
     doc = Document.objects.get(pk=int(os.environ["DOCUMENT_ID"]))
     name = doc.correspondent.name if doc.correspondent else ""
+    if doc.document_type and doc.document_type.name == "Manual":
+        try:
+            finish_manual(doc)
+        except Exception as e:  # noqa: BLE001
+            print(f"post_consume: manual {doc.pk} not finished: {e}")
+        return
     found = None
     if name == "Revenue":
         title = revenue_title(doc.original_filename)
