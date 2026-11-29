@@ -42,6 +42,8 @@ tags:
   # Their kWh and cost are a guess; the next actual read corrects them (the negative
   # kWh bills). Electricity (smart meter) has always been actual; gas alternates.
   - {name: Estimated read, matching: none}
+  # Proof of no-claims bonus (needed at renewal or when switching insurer); set by hand.
+  - {name: No claims bonus, matching: none}
 
 # Custom fields: figures to sort, filter and total by. post_consume.py fills them
 # for the recurring bills (Flogas, Pure Telecom, Oxigen) and Workday payslips;
