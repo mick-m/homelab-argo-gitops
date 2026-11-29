@@ -27,6 +27,7 @@
 # Workday payslips from 2024 (<employee id>.IRL.MM.YYYY_<n>.pdf) say "payslip" nowhere, so
 #   they are typed Payslip here, dated by the Payment Date and titled by the pay
 #   period's month: "Workday Payslip 2026-06" (workday_payslip()).
+# Pure Telecom bills: by billing period, not bill date (pure_title()).
 # Figures (custom fields): see bill_figures() below. Flogas bills read from an
 #   estimated meter reading get the "Estimated read" tag (estimated_read()).
 # Anything else is left untouched. Checked against all 24 Flogas bills in prod
@@ -122,6 +123,21 @@ def revenue_title(original_filename):
 # The account number sits between the label and the date: allow anything short.
 OX_DATE = re.compile(r"Payment\s*Request\s*Date.{0,60}?\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\s+(\d{4})", re.I)
 OX_PERIOD = re.compile(r"Period\s*Of\s*Cover\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\s*[-–]\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})", re.I)
+
+
+# Pure Telecom bills: dated and titled by their "Billing Period <Month> <yyyy>" line,
+# not the bill date (the bill of 8 Apr is for March): "Pure Telecom Bill 2026-03",
+# dated the 1st of that month.
+PURE_PERIOD = re.compile(r"Billing Period ([A-Z][a-z]+) (\d{4})")
+
+
+def pure_title(content):
+    """Returns (first_of_billing_month, title) for a Pure Telecom bill, or None."""
+    m = PURE_PERIOD.search(re.sub(r"\s+", " ", content or ""))
+    if not m or m[1][:3].title() not in MON:
+        return None
+    start = datetime.date(int(m[2]), MON.index(m[1][:3].title()) + 1, 1)
+    return start, f"Pure Telecom Bill {start:%Y-%m}"
 
 
 def _date(d, m, y):
@@ -313,6 +329,8 @@ def main():
         found = oxigen_title(doc.content)
     elif name == "Flogas":
         found = flogas_title(doc.original_filename, doc.content)
+    elif name == "Pure Telecom":
+        found = pure_title(doc.content)
     elif name == "Workday":
         found = workday_payslip(doc.content)
         if found:
@@ -321,7 +339,7 @@ def main():
             if payslip and doc.document_type_id != payslip.pk:
                 doc.document_type = payslip
                 doc.save()
-    elif name != "Pure Telecom":
+    else:
         return
     if found and (doc.created, doc.title) != found:
         doc.created, doc.title = found
@@ -332,7 +350,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas"):
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom"):
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
