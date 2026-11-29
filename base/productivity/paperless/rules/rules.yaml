@@ -29,6 +29,7 @@ document_types:
   - {name: ID document, matching: none}
   - {name: Bank statement, matching: none}  # set by the AIB and Revolut workflows
   - {name: Tax document, matching: none}    # set by the Revenue workflow
+  - {name: Manual, matching: none}          # set by the Manual workflow
 
 tags:
   - {name: Sunnyside, matching: auto}
@@ -59,6 +60,7 @@ custom_fields:
   - {name: AVC, type: monetary}
   - {name: Pension total, type: monetary}          # employee + employer + AVC
   - {name: Bonus, type: monetary}                  # Workday Bonus Plan; only on payslips where it was paid
+  - {name: Manufacturer, type: string}             # manuals: from the manufacturers list below
   - {name: Tax balance, type: monetary}            # Statement of Liability: + refund, - owed
 
 # Regular senders only: their matching rule. One-off correspondents stay in the UI.
@@ -90,7 +92,42 @@ correspondents:
 # AIB workflow runs first and sets the correspondent to AIB, after which the bill
 # workflows no longer match. Without it, statements became "Pure Telecom Bill"s
 # (2026-11-27).
+# Manuals: the brand, stored in the Manufacturer field by post_consume.py. Each match
+# (regex, case-insensitive) is tried on the title first, then on the start of the
+# text; the first entry that matches wins. Add a line when a new brand turns up.
+manufacturers:
+  - {name: EPH Controls, match: "EPH Controls|\\bEPH\\b|R37-RF|Ember"}
+  - {name: Honeywell, match: "Honeywell|Resideo|evohome"}
+  - {name: Husqvarna, match: "Husqvarna"}
+  - {name: Fender, match: "\\bFender\\b"}
+  - {name: Fractal Audio, match: "Fractal Audio|\\bFM3\\b"}
+  - {name: Rangemaster, match: "Rangemaster"}
+  - {name: Ambientika, match: "Ambientika|S[uü]dwind"}
+  - {name: Blueair, match: "Blueair"}
+  - {name: Sure Petcare, match: "Sure ?Petcare|Sure ?feed"}
+  - {name: My Weigh, match: "My[- ]?Weigh"}
+  - {name: VEVOR, match: "\\bVEVOR\\b"}
+  - {name: Samsung, match: "\\bSamsung\\b"}
+  - {name: De'Longhi, match: "De[’']? ?Longhi"}
+  - {name: Haier, match: "\\bHaier\\b"}
+  - {name: Roborock, match: "Roborock"}
+  - {name: Sage, match: "Sage Appliances|\\bSage\\b"}
+  - {name: KEF, match: "\\bKEF\\b"}
+  - {name: Dyson, match: "\\bDyson\\b"}
+  - {name: Sonos, match: "\\bSonos\\b"}
+  - {name: Eight Sleep, match: "Eight Sleep"}
+  - {name: Ubiquiti, match: "Ubiquiti|\\bUniFi\\b"}
+  - {name: Bosch, match: "\\bBosch\\b"}
+
 workflows:
+  # Manuals and user guides: wording found on their covers. Runs before the
+  # classifier's guess sticks (manuals were filed as Certificate). Not "installation
+  # instructions" alone: the boiler warranty certificate says that. post_consume.py
+  # adds the Manufacturer and dates a manual by its upload date.
+  - name: "Type: Manual"
+    order: 5
+    when: {content_regex: "(owner|operator|user)[’'`]?s?[’'`]? (manual|guide|handbook)|instruction (manual|book)|instructions for use|operating (guide|instructions|manual)|installation and operating|product manual|quick ?start guide|bedienungsanleitung|mode d[’']emploi"}
+    set: {document_type: Manual}
   - name: "Title: AIB statement"
     order: 1
     when: {content: "Statement of Account with Allied Irish Banks"}
