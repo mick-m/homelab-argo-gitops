@@ -42,6 +42,8 @@ tags:
   # Their kWh and cost are a guess; the next actual read corrects them (the negative
   # kWh bills). Electricity (smart meter) has always been actual; gas alternates.
   - {name: Estimated read, matching: none}
+  # Proof of no-claims bonus (needed at renewal or when switching insurer); set by hand.
+  - {name: No claims bonus, matching: none}
 
 # Custom fields: figures to sort, filter and total by. post_consume.py fills them
 # for the recurring bills (Flogas, Pure Telecom, Oxigen) and Workday payslips;
@@ -67,6 +69,8 @@ custom_fields:
 # Regular senders only: their matching rule. One-off correspondents stay in the UI.
 correspondents:
   - {name: Allianz, matching: none}         # set by the Allianz workflow (bank statements mention Allianz too)
+  - {name: Irish Life, matching: none}      # set by the Irish Life workflow (AIB statements mention Irish Life too)
+  - {name: 25 Plus (AIG), matching: none}   # car insurance, 2015-2017: 25 Plus brand, AIG Europe underwriter
   # Set by the statement workflows, not by matching: other documents mention them.
   - {name: AIB, matching: none}
   - {name: Revolut, matching: none}
@@ -141,6 +145,19 @@ workflows:
     order: 6
     when: {content: "Allianz p.l.c."}
     set: {correspondent: Allianz, document_type: Insurance}
+  # Irish Life mortgage life insurance: "Irish Life Assurance plc" is on all its documents;
+  # AIB statements only say "Irish Life" (the premium payments). post_consume.py titles the
+  # yearly protection statements; one-off letters and plan documents are titled by hand.
+  - name: "Insurance: Irish Life"
+    order: 7
+    when: {content: "Irish Life Assurance plc"}
+    set: {correspondent: Irish Life, document_type: Insurance}
+  # 25 Plus car insurance, underwritten by AIG Europe (schedules, statements of fact,
+  # renewal notices with the no-claims certificate).
+  - name: "Insurance: 25 Plus (AIG)"
+    order: 8
+    when: {content: "AIG Europe"}
+    set: {correspondent: 25 Plus (AIG), document_type: Insurance}
   - name: "Title: AIB statement"
     order: 1
     when: {content: "Statement of Account with Allied Irish Banks"}

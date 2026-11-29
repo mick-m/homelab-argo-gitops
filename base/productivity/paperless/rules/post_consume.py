@@ -30,6 +30,7 @@
 # Pure Telecom bills: by billing period, not bill date (pure_title()).
 # Manuals: Manufacturer field and upload date (finish_manual()).
 # Allianz: "Allianz Home insurance 2026-11" by policy kind and receipt date (allianz_title()).
+# Irish Life: yearly protection statements titled by year (irish_life_title()).
 # Figures (custom fields): see bill_figures() below. Flogas bills read from an
 #   estimated meter reading get the "Estimated read" tag (estimated_read()).
 # Anything else is left untouched. Checked against all 24 Flogas bills in prod
@@ -161,6 +162,16 @@ def allianz_title(filename, content):
         return None
     kind = ALLIANZ_KIND.get(k[1], k[1].title())
     return day, f"Allianz {kind} insurance {day:%Y-%m}"
+
+
+# Irish Life yearly protection statements: "Your 2026 protection statement" ->
+# "Irish Life Mortgage life insurance - 2026 protection statement" (date as Paperless
+# found it). Other Irish Life documents are one-offs, titled by hand.
+def irish_life_title(created, content):
+    m = re.search(r"Your (\d{4}) protection statement", re.sub(r"\s+", " ", content or ""), re.I)
+    if not m:
+        return None
+    return created, f"Irish Life Mortgage life insurance - {m[1]} protection statement"
 
 
 def _date(d, m, y):
@@ -399,6 +410,8 @@ def main():
         found = pure_title(doc.content)
     elif name == "Allianz":
         found = allianz_title(doc.original_filename, doc.content)
+    elif name == "Irish Life":
+        found = irish_life_title(doc.created, doc.content)
     elif name == "Workday":
         found = workday_payslip(doc.content)
         if found:
