@@ -29,6 +29,7 @@
 #   period's month: "Workday Payslip 2026-06" (workday_payslip()).
 # Pure Telecom bills: by billing period, not bill date (pure_title()).
 # Manuals: Manufacturer field and upload date (finish_manual()).
+# Allianz: "Allianz Home insurance 2026-11" by policy kind and receipt date (allianz_title()).
 # Figures (custom fields): see bill_figures() below. Flogas bills read from an
 #   estimated meter reading get the "Estimated read" tag (estimated_read()).
 # Anything else is left untouched. Checked against all 24 Flogas bills in prod
@@ -141,6 +142,27 @@ def pure_title(content):
     return start, f"Pure Telecom Bill {start:%Y-%m}"
 
 
+# Allianz: "Date : 17th November 2026" (the receipt) and the policy kind from the policy
+# number's prefix (DN DHR = home, DN PET = pet; the number itself is not used). The pet
+# document also carries the schedule, but the receipt comes first.
+ALLIANZ_KIND = {"DHR": "Home", "PET": "Pet", "MOT": "Car", "TRV": "Travel"}
+ALLIANZ_DATE = re.compile(r"Date\s*:\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Z][a-z]+)\s+(\d{4})")
+
+
+def allianz_title(filename, content):
+    """Returns (receipt_date, title) for an Allianz receipt/policy document, or None."""
+    t = re.sub(r"\s+", " ", content or "")
+    m = ALLIANZ_DATE.search(t)
+    k = re.search(r"\bDN ?([A-Z]{3})\s?\d", t) or re.search(r"_DN([A-Z]{3})\d", filename or "")
+    if not m or not k or m[2][:3] not in MON:
+        return None
+    day = _date(m[1], m[2][:3], m[3])
+    if not day:
+        return None
+    kind = ALLIANZ_KIND.get(k[1], k[1].title())
+    return day, f"Allianz {kind} insurance {day:%Y-%m}"
+
+
 def _date(d, m, y):
     try:
         return datetime.date(int(y), MON.index(m[:3].title()) + 1, int(d))
@@ -205,6 +227,10 @@ def bill_figures(name, title, content):
         m = re.search(r"Balance on account €\s?" + MONEY, t)
         if m:
             out["Amount"] = _m(m[1])
+    elif name == "Allianz":
+        m = re.search(r"Total Paid\s*€\s*" + MONEY, t)
+        if m:
+            out = {"Amount": _m(m[1])}
     elif name == "Workday" and "Payslip" in title:
         out = workday_figures(t)
     return out
@@ -371,6 +397,8 @@ def main():
         found = flogas_title(doc.original_filename, doc.content)
     elif name == "Pure Telecom":
         found = pure_title(doc.content)
+    elif name == "Allianz":
+        found = allianz_title(doc.original_filename, doc.content)
     elif name == "Workday":
         found = workday_payslip(doc.content)
         if found:
@@ -390,7 +418,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom"):
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz"):
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
