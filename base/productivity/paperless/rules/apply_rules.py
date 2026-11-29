@@ -64,6 +64,10 @@ with transaction.atomic():
 
     for wf in rules.get("workflows", []):
         when, act = wf.get("when", {}), wf.get("set", {})
+        pattern = when.get("content") or when.get("content_regex") or ""
+        if len(pattern) > 256:  # WorkflowTrigger.match is varchar(256): fail clearly, before any change
+            raise SystemExit(f"workflow {wf['name']}: match pattern is {len(pattern)} characters, "
+                             "Paperless allows 256")
         w, created = Workflow.objects.get_or_create(name=wf["name"], defaults={"order": wf.get("order", 0)})
         w.order, w.enabled = wf.get("order", 0), wf.get("enabled", True)
         w.save()

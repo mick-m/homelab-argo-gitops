@@ -125,11 +125,12 @@ workflows:
   # classifier's guess sticks (manuals were filed as Certificate). Not "installation
   # instructions" alone: the boiler warranty certificate says that; not "quick guide":
   # a lease says that. "Cleaning and user maintenance" is the standard EU appliance
-  # safety warning. \s+ between words: OCR text breaks lines mid-phrase. post_consume.py
+  # safety warning. \s between words: OCR text breaks lines mid-phrase. Paperless keeps at
+  # most 256 characters of a pattern (apply_rules.py checks). post_consume.py
   # adds the Manufacturer and dates a manual by its upload date.
   - name: "Type: Manual"
     order: 5
-    when: {content_regex: "(owner|operator|user)[’'`]?s?[’'`]?\\s+(manual|guide|handbook)|instruction\\s+(manual|book)|instructions?\\s+for\\s+use|operating\\s+(guide|instructions|manual)|installation\\s+and\\s+operating|product\\s+manual|quick\\s?start\\s+guide|cleaning\\s+and\\s+user\\s+maintenance|bedienungsanleitung|mode\\s+d[’']emploi"}
+    when: {content_regex: "(owner|operator|user)\\W?s?\\W?\\s(manual|guide|handbook)|instruction\\s(manual|book)|instructions?\\sfor\\suse|operating\\s(guide|instructions|manual)|installation\\sand\\soperating|product\\smanual|quick\\s?start\\sguide|cleaning\\sand\\suser\\smaintenance"}
     set: {document_type: Manual}
   - name: "Title: AIB statement"
     order: 1
