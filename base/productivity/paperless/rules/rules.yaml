@@ -95,29 +95,30 @@ correspondents:
 # Manuals: the brand, stored in the Manufacturer field by post_consume.py. Each match
 # (regex, case-insensitive) is tried on the title first, then on the start of the
 # text; the first entry that matches wins. Add a line when a new brand turns up.
+# Word edges are (?<![A-Za-z]) / (?![A-Za-z]), not \\b: file names use underscores (Kef_LS50ii).
 manufacturers:
-  - {name: EPH Controls, match: "EPH Controls|\\bEPH\\b|R37-RF|Ember"}
+  - {name: EPH Controls, match: "EPH Controls|(?<![A-Za-z])EPH(?![A-Za-z])|R37-RF|Ember"}
   - {name: Honeywell, match: "Honeywell|Resideo|evohome"}
   - {name: Husqvarna, match: "Husqvarna"}
-  - {name: Fender, match: "\\bFender\\b"}
-  - {name: Fractal Audio, match: "Fractal Audio|\\bFM3\\b"}
+  - {name: Fender, match: "(?<![A-Za-z])Fender(?![A-Za-z])"}
+  - {name: Fractal Audio, match: "Fractal Audio|(?<![A-Za-z])FM3(?![A-Za-z])"}
   - {name: Rangemaster, match: "Rangemaster"}
   - {name: Ambientika, match: "Ambientika|S[uü]dwind"}
   - {name: Blueair, match: "Blueair"}
   - {name: Sure Petcare, match: "Sure ?Petcare|Sure ?feed"}
   - {name: My Weigh, match: "My[- ]?Weigh"}
-  - {name: VEVOR, match: "\\bVEVOR\\b"}
-  - {name: Samsung, match: "\\bSamsung\\b"}
+  - {name: VEVOR, match: "(?<![A-Za-z])VEVOR(?![A-Za-z])"}
+  - {name: Samsung, match: "(?<![A-Za-z])Samsung(?![A-Za-z])"}
   - {name: De'Longhi, match: "De[’']? ?Longhi"}
-  - {name: Haier, match: "\\bHaier\\b"}
+  - {name: Haier, match: "(?<![A-Za-z])Haier(?![A-Za-z])"}
   - {name: Roborock, match: "Roborock"}
-  - {name: Sage, match: "Sage Appliances|\\bSage\\b"}
-  - {name: KEF, match: "\\bKEF\\b"}
-  - {name: Dyson, match: "\\bDyson\\b"}
-  - {name: Sonos, match: "\\bSonos\\b"}
+  - {name: Sage, match: "Sage Appliances|(?<![A-Za-z])Sage(?![A-Za-z])"}
+  - {name: KEF, match: "(?<![A-Za-z])KEF(?![A-Za-z])"}
+  - {name: Dyson, match: "(?<![A-Za-z])Dyson(?![A-Za-z])"}
+  - {name: Sonos, match: "(?<![A-Za-z])Sonos(?![A-Za-z])"}
   - {name: Eight Sleep, match: "Eight Sleep"}
-  - {name: Ubiquiti, match: "Ubiquiti|\\bUniFi\\b"}
-  - {name: Bosch, match: "\\bBosch\\b"}
+  - {name: Ubiquiti, match: "Ubiquiti|(?<![A-Za-z])UniFi(?![A-Za-z])"}
+  - {name: Bosch, match: "(?<![A-Za-z])Bosch(?![A-Za-z])"}
 
 workflows:
   # Manuals and user guides: wording found on their covers. Runs before the
