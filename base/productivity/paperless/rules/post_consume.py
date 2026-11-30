@@ -194,7 +194,7 @@ CURRENCY = {"€": "EUR", "£": "GBP", "$": "USD"}
 def stripe_title(name, content):
     m = STRIPE_DATE.search(re.sub(r"\s+", " ", content or ""))
     paid = _date(m[2], m[1][:3], m[3]) if m else None
-    return (paid, f"{name} Receipt {paid:%Y-%m}") if paid else None
+    return (paid, f"{name} Receipt {paid:%Y-%m-%d}") if paid else None
 
 
 def _date(d, m, y):
