@@ -32,6 +32,7 @@ document_types:
   - {name: Manual, matching: none}          # set by the Manual workflow
   - {name: Insurance, matching: none}       # set by the insurer workflows (Allianz)
   - {name: Receipt, matching: none}         # proof of a payment (Oxigen); the bill it pays is the Bill
+  - {name: Mortgage, matching: none}        # set by the PTSB workflow
 
 tags:
   - {name: Sunnyside, matching: auto}
@@ -43,7 +44,8 @@ tags:
   # Their kWh and cost are a guess; the next actual read corrects them (the negative
   # kWh bills). Electricity (smart meter) has always been actual; gas alternates.
   - {name: Estimated read, matching: none}
-  # Proof of no-claims bonus (needed at renewal or when switching insurer); set by hand.
+  # Proof of no-claims bonus (needed at renewal or when switching insurer): set by the
+  # no-claims workflow on no-claims letters and certificates, otherwise by hand.
   - {name: No claims bonus, matching: none}
 
 # Custom fields: figures to sort, filter and total by. post_consume.py fills them
@@ -72,6 +74,12 @@ correspondents:
   - {name: Allianz, matching: none}         # set by the Allianz workflow (bank statements mention Allianz too)
   - {name: Irish Life, matching: none}      # set by the Irish Life workflow (AIB statements mention Irish Life too)
   - {name: 25 Plus (AIG), matching: none}   # car insurance, 2015-2017: 25 Plus brand, AIG Europe underwriter
+  - {name: PTSB, matching: none}            # mortgage lender; set by the PTSB workflow
+  # One-offs, set by hand (2026-11-30). Bank of Ireland: the account closed in June 2026.
+  - {name: Bank of Ireland, matching: none}
+  - {name: Designer Kitchens, matching: none}
+  - {name: Senator Windows, matching: none}
+  - {name: Cosy Insulation, matching: none}
   # Subscriptions paid through Stripe; set by their mail rules.
   - {name: Anthropic, matching: none}
   - {name: Eight Sleep, matching: none}
@@ -196,9 +204,11 @@ workflows:
   # Allianz receipts and policy documents: their footer says "Allianz p.l.c."; bank
   # statements only say "Allianz" (the premium payments). post_consume.py titles them
   # "Allianz Home insurance 2026-11" by policy kind and receipt date, Amount = Total Paid.
+  # A regex, not a phrase: Paperless matches a phrase between word boundaries, and
+  # "p.l.c." ends in a dot followed by a comma, so the phrase never matched (2026-11-30).
   - name: "Insurance: Allianz"
     order: 6
-    when: {content: "Allianz p.l.c."}
+    when: {content_regex: "Allianz p\\.l\\.c"}
     set: {correspondent: Allianz, document_type: Insurance}
   # Irish Life mortgage life insurance: "Irish Life Assurance plc" is on all its documents;
   # AIB statements only say "Irish Life" (the premium payments). post_consume.py titles the
@@ -207,6 +217,18 @@ workflows:
     order: 7
     when: {content: "Irish Life Assurance plc"}
     set: {correspondent: Irish Life, document_type: Insurance}
+  # PTSB mortgage letters and statements. Their footer says "Permanent TSB (plc) is tied to
+  # Irish Life Assurance plc", which sets off the Irish Life workflow; this one runs after
+  # it and puts them right. Irish Life's own documents name PTSB only as the lender.
+  - name: "Mortgage: PTSB"
+    order: 9
+    when: {content_regex: "Permanent TSB (plc )?is tied to Irish Life"}
+    set: {correspondent: PTSB, document_type: Mortgage}
+  # No-claims history letters and certificates, from any insurer: proof for a renewal.
+  - name: "Tag: No claims bonus"
+    order: 9
+    when: {content_regex: "no\\W?claims? (history|bonus|discount)\\W+(letter|certificate)"}
+    set: {document_type: Insurance, tags: [No claims bonus]}
   # 25 Plus car insurance, underwritten by AIG Europe (schedules, statements of fact,
   # renewal notices with the no-claims certificate).
   - name: "Insurance: 25 Plus (AIG)"
