@@ -32,6 +32,9 @@
 # Allianz: "Allianz Home insurance 2026-11" by policy kind and receipt date (allianz_title()).
 # Irish Life: yearly protection statements titled by year (irish_life_title()).
 # Stripe receipts (Anthropic, Eight Sleep, Glossika): by payment date, Amount in its currency.
+# E*TRADE (Workday shares): dated by the MMDDYY in the file name (Paperless reads the
+#   US dates in the text day-first); statements, the yearly cash recap and sale
+#   confirmations titled apart; a sale's Amount is its Net Amount in USD (etrade_title()).
 # Figures (custom fields): see bill_figures() below. Flogas bills read from an
 #   estimated meter reading get the "Estimated read" tag (estimated_read()).
 # Anything else is left untouched. Checked against all 24 Flogas bills in prod
@@ -197,6 +200,39 @@ def stripe_title(name, content):
     return (paid, f"{name} Receipt {paid:%Y-%m-%d}") if paid else None
 
 
+# E*TRADE downloads: ClientStatements_<acct>_MMDDYY[_n].pdf (statement or, at 12/31,
+# the yearly "Recap of Cash Management Activity"), TradeConfirmations_<acct>_MMDDYY.pdf
+# (one sale, figures here are placeholders: "Trade Date ... 06/05/2026 06/08/2026 10 100.00
+# ... Transaction Type: Sold ... Net Amount $995.00"; dates are MM/DD/YYYY).
+ETRADE_FILE = re.compile(r"^(ClientStatements|TradeConfirmations)_\d+_(\d{2})(\d{2})(\d{2})(?:_\d+)?\.pdf$", re.I)
+ETRADE_PERIOD = re.compile(r"For the Period ([A-Z][a-z]+) \d{1,2}\s*-\s*(?:([A-Z][a-z]+) )?\d{1,2}, \d{4}")
+ETRADE_TRADE = re.compile(r"Settlement Amount \d{2}/\d{2}/\d{4} \d{2}/\d{2}/\d{4} ([\d,]+) ([\d.]+)")
+ETRADE_KIND = re.compile(r"Transaction Type:\s*(\w+)")
+ETRADE_NET = re.compile(r"Net Amount \$([\d,]+\.\d{2})")
+
+
+def etrade_title(original_filename, content):
+    """Returns (date, title) for an E*TRADE statement, cash recap or trade confirmation, or None."""
+    m = ETRADE_FILE.match(original_filename or "")
+    if not m:
+        return None
+    try:
+        day = datetime.date(2000 + int(m[4]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+    t = re.sub(r"\s+", " ", content or "")
+    if m[1].lower() == "tradeconfirmations":
+        q, k = ETRADE_TRADE.search(t), ETRADE_KIND.search(t)
+        kind = {"Sold": "Sale", "Bought": "Purchase"}.get(k[1], k[1]) if k else "Trade"
+        detail = f" ({q[1]} @ ${q[2]})" if q else ""
+        return day, f"E*TRADE {kind} WDAY {day:%Y-%m-%d}{detail}"
+    if "pleased to enclose your Recap of Cash Management Activity" in t:
+        return day, f"E*TRADE Cash management recap {day:%Y}"
+    p = ETRADE_PERIOD.search(t)
+    span = f" ({p[1][:3]}–{p[2][:3]})" if p and p[2] and p[2] != p[1] else ""
+    return day, f"E*TRADE Statement {day:%Y-%m}{span}"
+
+
 def _date(d, m, y):
     try:
         return datetime.date(int(y), MON.index(m[:3].title()) + 1, int(d))
@@ -280,6 +316,10 @@ def bill_figures(name, title, content):
         m = re.search(r"Total Paid\s*€\s*" + MONEY, t)
         if m:
             out = {"Amount": _m(m[1])}
+    elif name == "E*TRADE" and "WDAY" in title:  # a sale: its Net Amount, in USD
+        m = ETRADE_NET.search(t)
+        if m:
+            out["Amount"] = ("USD", _m(m[1]))
     elif name == "Workday" and "Payslip" in title:
         out = workday_figures(t)
     return out
@@ -451,6 +491,8 @@ def main():
         found = allianz_title(doc.original_filename, doc.content)
     elif name in STRIPE:
         found = stripe_title(name, doc.content)
+    elif name == "E*TRADE":
+        found = etrade_title(doc.original_filename, doc.content)
     elif name == "Irish Life":
         found = irish_life_title(doc.created, doc.content)
     elif name == "Workday":
@@ -472,7 +514,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz") + STRIPE:
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE") + STRIPE:
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
