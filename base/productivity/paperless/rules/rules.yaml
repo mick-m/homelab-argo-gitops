@@ -127,6 +127,21 @@ manufacturers:
   - {name: Ubiquiti, match: "Ubiquiti|(?<![A-Za-z])UniFi(?![A-Za-z])"}
   - {name: Bosch, match: "(?<![A-Za-z])Bosch(?![A-Za-z])"}
 
+# Mail rules: Paperless checks the mailbox every 10 minutes and imports matching PDF
+# attachments, which then go through the workflows below like any upload. The account
+# ("Gmail": imap.gmail.com:993 SSL, Gmail app password) is set up by Mick in the UI.
+# action tag on Gmail = apply a Gmail label; labelled mails are not processed again.
+# max_age_days keeps it to new mail: Paperless 3.4.1 imports duplicates, and older
+# Oxigen mails were uploaded by hand (2026-11-30).
+mail_rules:
+  - name: Oxigen bills and receipts
+    account: Gmail
+    from: noreply@oxigen.ie
+    attachment: "*.pdf"
+    max_age_days: 30
+    action: tag
+    action_parameter: Paperless
+
 workflows:
   # Manuals and user guides: wording found on their covers. Runs before the
   # classifier's guess sticks (manuals were filed as Certificate). Not "installation

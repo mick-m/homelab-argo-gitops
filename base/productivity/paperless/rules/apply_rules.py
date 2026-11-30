@@ -3,12 +3,13 @@
 # (by the paperless-rules Job). Idempotent: by name, create or update; never
 # deletes anything that is not in the file. Written against Paperless 3.4.1
 # models (documents.models: MatchingModel, Workflow, WorkflowTrigger,
-# WorkflowAction).
+# WorkflowAction; paperless_mail.models: MailRule).
 import os
 import yaml
 from django.db import transaction
 from documents.models import (Correspondent, CustomField, DocumentType, MatchingModel, Tag,
                               Workflow, WorkflowAction, WorkflowTrigger)
+from paperless_mail.models import MailAccount, MailRule
 
 RULES = os.environ.get("PAPERLESS_RULES_FILE", "/usr/src/paperless/scripts/rules.yaml")
 ALGO = {"none": MatchingModel.MATCH_NONE, "any": MatchingModel.MATCH_ANY,
@@ -99,5 +100,41 @@ with transaction.atomic():
         w.triggers.set([trig])
         w.actions.set([action])
         log.append(f"{'created' if created else 'applied'} workflow {w.name}")
+
+# Mail rules. The mail ACCOUNT (server, user, app password) is created by Mick in
+# the UI and never kept here; a rule names it, and a missing account fails the Job
+# with a clear message. Attachments only; titles and correspondents come from the
+# workflows, as for any other import.
+MAIL_ACTION = {"delete": MailRule.MailAction.DELETE, "move": MailRule.MailAction.MOVE,
+               "mark_read": MailRule.MailAction.MARK_READ, "flag": MailRule.MailAction.FLAG,
+               "tag": MailRule.MailAction.TAG}
+with transaction.atomic():
+    for spec in rules.get("mail_rules", []):
+        account = MailAccount.objects.filter(name=spec["account"]).first()
+        if account is None:
+            raise SystemExit(f"mail rule {spec['name']}: no mail account named {spec['account']!r} "
+                             "(add it in Paperless: Settings > Mail)")
+        fields = dict(
+            account=account, order=spec.get("order", 0), enabled=spec.get("enabled", True),
+            folder=spec.get("folder", "INBOX"),
+            filter_from=spec.get("from"), filter_subject=spec.get("subject"),
+            filter_attachment_filename_include=spec.get("attachment", "*.pdf"),
+            maximum_age=spec.get("max_age_days", 30),
+            attachment_type=MailRule.AttachmentProcessing.ATTACHMENTS_ONLY,
+            consumption_scope=MailRule.ConsumptionScope.ATTACHMENTS_ONLY,
+            action=MAIL_ACTION[spec.get("action", "tag")], action_parameter=spec.get("action_parameter"),
+            assign_title_from=MailRule.TitleSource.FROM_FILENAME,      # the workflows set titles
+            assign_correspondent_from=MailRule.CorrespondentSource.FROM_NOTHING,  # and correspondents
+        )
+        rule, created = MailRule.objects.get_or_create(name=spec["name"], defaults=fields)
+        changed = [k for k, v in fields.items() if getattr(rule, k) != v]
+        for k in changed:
+            setattr(rule, k, fields[k])
+        if changed:
+            rule.save()
+        if created:
+            log.append(f"created MailRule {rule.name}")
+        elif changed:
+            log.append(f"updated MailRule {rule.name} ({', '.join(changed)})")
 
 print("paperless-rules: " + ("; ".join(log) if log else "nothing to change"))
