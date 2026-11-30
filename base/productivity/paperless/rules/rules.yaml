@@ -31,6 +31,7 @@ document_types:
   - {name: Tax document, matching: none}    # set by the Revenue workflow
   - {name: Manual, matching: none}          # set by the Manual workflow
   - {name: Insurance, matching: none}       # set by the insurer workflows (Allianz)
+  - {name: Receipt, matching: none}         # proof of a payment (Oxigen); the bill it pays is the Bill
 
 tags:
   - {name: Sunnyside, matching: auto}
@@ -178,14 +179,22 @@ workflows:
     order: 3
     when: {filename: "*_[12][0-9][0-9][0-9]_[0-9]*", content_regex: "Revenue|PAYE Services|LPT Branch|In all correspondence please quote"}
     set: {title: "Revenue document {{ created_year }}", correspondent: Revenue, document_type: Tax document}
-  # Oxigen (waste) payment requests: MICHAEL_MCCARTHY_Invoice-<n>-<k>.pdf, the
-  # invoice is an image on the page (needs PAPERLESS_OCR_MODE=redo), plus a text
-  # bin calendar. The company's legal name AND the file name: AIB statements list
-  # Oxigen direct debits.
+  # Oxigen (waste) payment requests, half-yearly: "Payment Request Date" is on every
+  # one (file names vary: MICHAEL_MCCARTHY_Invoice-<n>-<k>.pdf, Invoice-3.pdf); some are
+  # images (need PAPERLESS_OCR_MODE=redo). AIB statements list Oxigen direct debits but
+  # never that phrase. post_consume.py titles by date and period, Amount = service charge.
   - name: "Title: Oxigen bill"
     order: 4
-    when: {filename: "*_Invoice-*", content: "Oxigen Environmental ULC"}
+    when: {content_regex: "Oxigen[\\s\\S]*Payment Request Date|Payment Request Date[\\s\\S]*Oxigen"}
     set: {title: "Oxigen Bill {{ created_year }}-{{ created_month }}", correspondent: Oxigen, document_type: Bill, tags: [Utilities]}
+  # Oxigen payment receipts (paid online): "PAYMENT RECEIPT ... Payment Received", never
+  # "Payment Request Date". Some have no "Oxigen" text at all (logo only). Checked against
+  # all documents (2026-11-30): only the 10 receipts match. Type Receipt, so Oxigen totals
+  # count Bills only, not each payment twice.
+  - name: "Receipt: Oxigen"
+    order: 4
+    when: {content_regex: "PAYMENT RECEIPT[\\s\\S]{0,200}Payment Received"}
+    set: {title: "Oxigen Receipt {{ created_year }}-{{ created_month }}", correspondent: Oxigen, document_type: Receipt, tags: [Utilities]}
   - name: "Title: Flogas gas bill"
     order: 10
     when: {correspondent: Flogas, filename: "FGNG*"}

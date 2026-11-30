@@ -125,7 +125,14 @@ def revenue_title(original_filename):
 
 # The account number sits between the label and the date: allow anything short.
 OX_DATE = re.compile(r"Payment\s*Request\s*Date.{0,60}?\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\s+(\d{4})", re.I)
-OX_PERIOD = re.compile(r"Period\s*Of\s*Cover\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\s*[-–]\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})", re.I)
+# The period follows "Service Charge" ("1 Mar 2026 - 31 Aug 2026" or "01 Sep 2025 to
+# 28 Feb 2026"), then the half-year's price ("Charge €219.00", "€219.00", "€204"); OCR of
+# image-only requests can garble the period, so bill_figures reads the price on its own.
+OX_PERIOD = re.compile(r"Service\s*Charge\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\s*(?:[-–]|to)\s*"
+                       r"(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\s*(?:Charge\s*)?€\s?(\d+(?:[.,]\d{2})?)", re.I)
+# Payment receipts (paid online): "PAYMENT RECEIPT ... Payment Received: € 198.00 ...
+# Date Received: 7 Mar 2024 19:12". Titled "Oxigen Receipt 2024-03", dated by payment.
+OX_RECEIPT = re.compile(r"Date\s*Received:\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})", re.I)
 
 
 # Pure Telecom bills: dated and titled by their "Billing Period <Month> <yyyy>" line,
@@ -182,8 +189,12 @@ def _date(d, m, y):
 
 
 def oxigen_title(content):
-    """Returns (payment_request_date, title) for an Oxigen bill, or None."""
+    """Returns (date, title) for an Oxigen payment request or receipt, or None."""
     text = re.sub(r"\s+", " ", content or "")
+    if "PAYMENT RECEIPT" in text:
+        m = OX_RECEIPT.search(text)
+        paid = _date(*m.groups()) if m else None
+        return (paid, f"Oxigen Receipt {paid:%Y-%m}") if paid else None
     m = OX_DATE.search(text)
     issued = _date(*m.groups()) if m else None
     if not issued:
@@ -191,7 +202,7 @@ def oxigen_title(content):
     title = f"Oxigen Bill {issued:%Y-%m}"
     p = OX_PERIOD.search(text)
     if p:
-        a, b = _date(*p.groups()[:3]), _date(*p.groups()[3:])
+        a, b = _date(*p.groups()[:3]), _date(*p.groups()[3:6])
         if a and b and a <= b:
             sa, sb = f"{a.day} {MON[a.month - 1]}", f"{b.day} {MON[b.month - 1]}"
             title += f" ({sa}–{sb})" if a.year == b.year else f" ({sa} {a.year}–{sb} {b.year})"
@@ -235,9 +246,16 @@ def bill_figures(name, title, content):
         if m:
             out["Amount"] = _m(m[1])
     elif name == "Oxigen":
-        m = re.search(r"Balance on account €\s?" + MONEY, t)
-        if m:
-            out["Amount"] = _m(m[1])
+        # Receipt: the payment. Payment request: the half-year's service charge (not
+        # "Balance on account", which is credit carried over, nor "Amount Due").
+        if "PAYMENT RECEIPT" in t:
+            m = re.search(r"Payment\s*Received:\s*€\s?" + MONEY, t)
+            if m:
+                out["Amount"] = _m(m[1])
+        else:  # the price follows "Service Charge", after the period when OCR reads it
+            p = re.search(r"Service\s*Charge.{0,40}?€\s?(\d+(?:[.,]\d{2})?)", t, re.I)
+            if p:
+                out["Amount"] = float(p[1].replace(",", "."))
     elif name == "Allianz":
         m = re.search(r"Total Paid\s*€\s*" + MONEY, t)
         if m:
