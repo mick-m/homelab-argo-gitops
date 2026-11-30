@@ -123,8 +123,13 @@ with transaction.atomic():
             attachment_type=MailRule.AttachmentProcessing.ATTACHMENTS_ONLY,
             consumption_scope=MailRule.ConsumptionScope.ATTACHMENTS_ONLY,
             action=MAIL_ACTION[spec.get("action", "tag")], action_parameter=spec.get("action_parameter"),
-            assign_title_from=MailRule.TitleSource.FROM_FILENAME,      # the workflows set titles
-            assign_correspondent_from=MailRule.CorrespondentSource.FROM_NOTHING,  # and correspondents
+            assign_title_from=MailRule.TitleSource.FROM_FILENAME,      # post_consume.py sets titles
+            # A rule may set the correspondent and type itself (Stripe receipts: same
+            # layout for every company); otherwise the workflows do it.
+            assign_correspondent_from=(MailRule.CorrespondentSource.FROM_CUSTOM if spec.get("correspondent")
+                                       else MailRule.CorrespondentSource.FROM_NOTHING),
+            assign_correspondent=by_name(Correspondent, spec.get("correspondent")),
+            assign_document_type=by_name(DocumentType, spec.get("document_type")),
         )
         rule, created = MailRule.objects.get_or_create(name=spec["name"], defaults=fields)
         changed = [k for k, v in fields.items() if getattr(rule, k) != v]
@@ -132,6 +137,10 @@ with transaction.atomic():
             setattr(rule, k, fields[k])
         if changed:
             rule.save()
+        tags = [by_name(Tag, n) for n in spec.get("tags", [])]
+        if set(rule.assign_tags.all()) != set(tags):
+            rule.assign_tags.set(tags)
+            changed.append("assign_tags")
         if created:
             log.append(f"created MailRule {rule.name}")
         elif changed:
