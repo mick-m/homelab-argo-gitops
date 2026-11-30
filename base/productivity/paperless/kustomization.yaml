@@ -19,3 +19,5 @@ configMapGenerator:
       - rules/apply_rules.py
       - rules/post_consume.sh
       - rules/post_consume.py
+      - rules/pre_consume.sh
+      - rules/shrink_images.py
