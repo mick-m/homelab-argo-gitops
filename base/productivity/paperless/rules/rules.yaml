@@ -47,6 +47,9 @@ tags:
   # Proof of no-claims bonus (needed at renewal or when switching insurer): set by the
   # no-claims workflow on no-claims letters and certificates, otherwise by hand.
   - {name: No claims bonus, matching: none}
+  # The 2025 kitchen extension: Designer Kitchens quotes and statements (jobs DK8335 and
+  # DK8862), plans and sign-off. Set by hand.
+  - {name: Kitchen extension, matching: none}
 
 # Custom fields: figures to sort, filter and total by. post_consume.py fills them
 # for the recurring bills (Flogas, Pure Telecom, Oxigen) and Workday payslips;
@@ -77,9 +80,11 @@ correspondents:
   - {name: PTSB, matching: none}            # mortgage lender; set by the PTSB workflow
   # One-offs, set by hand (2026-11-30). Bank of Ireland: the account closed in June 2026.
   - {name: Bank of Ireland, matching: none}
-  - {name: Designer Kitchens, matching: none}
-  - {name: Senator Windows, matching: none}
   - {name: Cosy Insulation, matching: none}
+  # Tradespeople with several documents each (quotes, statements, letters); matched on
+  # their company name or web address. The logos OCR badly ("DesianerKitchens").
+  - {name: Designer Kitchens, matching: regex, match: "Designer Kitchens and Bedrooms|designerkitchens\\.ie"}
+  - {name: Senator Windows, matching: regex, match: "Senator Windows|senatorwindows\\.ie"}
   # Subscriptions paid through Stripe; set by their mail rules.
   - {name: Anthropic, matching: none}
   - {name: Eight Sleep, matching: none}
