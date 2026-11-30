@@ -31,6 +31,7 @@
 # Manuals: Manufacturer field and upload date (finish_manual()).
 # Allianz: "Allianz Home insurance 2026-11" by policy kind and receipt date (allianz_title()).
 # Irish Life: yearly protection statements titled by year (irish_life_title()).
+# Stripe receipts (Anthropic, Eight Sleep, Glossika): by payment date, Amount in its currency.
 # Figures (custom fields): see bill_figures() below. Flogas bills read from an
 #   estimated meter reading get the "Estimated read" tag (estimated_read()).
 # Anything else is left untouched. Checked against all 24 Flogas bills in prod
@@ -181,6 +182,21 @@ def irish_life_title(created, content):
     return created, f"Irish Life Mortgage life insurance - {m[1]} protection statement"
 
 
+# Stripe receipts (mail rules import Receipt-*.pdf for these senders): "Date paid
+# November 26, 2026" (or "Paid on ..."), "Amount paid €110.70". Titled
+# "Anthropic Receipt 2026-11", dated by payment; Amount keeps its currency.
+STRIPE = ("Anthropic", "Eight Sleep", "Glossika")
+STRIPE_DATE = re.compile(r"(?:Date paid|Paid on|Paid)\s+([A-Z][a-z]+)\s+(\d{1,2}),\s+(\d{4})")
+STRIPE_PAID = re.compile(r"Amount paid\s*([€£$])\s?([\d,]+\.\d{2})")
+CURRENCY = {"€": "EUR", "£": "GBP", "$": "USD"}
+
+
+def stripe_title(name, content):
+    m = STRIPE_DATE.search(re.sub(r"\s+", " ", content or ""))
+    paid = _date(m[2], m[1][:3], m[3]) if m else None
+    return (paid, f"{name} Receipt {paid:%Y-%m}") if paid else None
+
+
 def _date(d, m, y):
     try:
         return datetime.date(int(y), MON.index(m[:3].title()) + 1, int(d))
@@ -256,6 +272,10 @@ def bill_figures(name, title, content):
             p = re.search(r"Service\s*Charge.{0,40}?€\s?(\d+(?:[.,]\d{2})?)", t, re.I)
             if p:
                 out["Amount"] = float(p[1].replace(",", "."))
+    elif name in STRIPE:
+        m = STRIPE_PAID.search(t)
+        if m:
+            out["Amount"] = (CURRENCY[m[1]], _m(m[2]))
     elif name == "Allianz":
         m = re.search(r"Total Paid\s*€\s*" + MONEY, t)
         if m:
@@ -396,8 +416,9 @@ def set_fields(doc, values):
             continue
         store = {"monetary": "value_monetary", "integer": "value_int", "float": "value_float",
                  "string": "value_text"}[field.data_type]
-        if field.data_type == "monetary":
-            value = f"EUR{value:.2f}"
+        if field.data_type == "monetary":  # a number is euro; ("GBP", 264.0) keeps its currency
+            cur, amount = value if isinstance(value, tuple) else ("EUR", value)
+            value = f"{cur}{amount:.2f}"
         CustomFieldInstance.objects.update_or_create(document=doc, field=field, defaults={store: value})
     if values:
         print(f"post_consume: document {doc.pk} fields {values}")
@@ -428,6 +449,8 @@ def main():
         found = pure_title(doc.content)
     elif name == "Allianz":
         found = allianz_title(doc.original_filename, doc.content)
+    elif name in STRIPE:
+        found = stripe_title(name, doc.content)
     elif name == "Irish Life":
         found = irish_life_title(doc.created, doc.content)
     elif name == "Workday":
@@ -449,7 +472,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz"):
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz") + STRIPE:
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
