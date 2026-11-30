@@ -102,8 +102,8 @@ with transaction.atomic():
         log.append(f"{'created' if created else 'applied'} workflow {w.name}")
 
 # Mail rules. The mail ACCOUNT (server, user, app password) is created by Mick in
-# the UI and never kept here; a rule names it, and a missing account fails the Job
-# with a clear message. Attachments only; titles and correspondents come from the
+# the UI and never kept here; a rule names it. Without that account (staging) the
+# rule is skipped and logged, so staging never fetches mail. Attachments only; titles and correspondents come from the
 # workflows, as for any other import.
 MAIL_ACTION = {"delete": MailRule.MailAction.DELETE, "move": MailRule.MailAction.MOVE,
                "mark_read": MailRule.MailAction.MARK_READ, "flag": MailRule.MailAction.FLAG,
@@ -111,9 +111,9 @@ MAIL_ACTION = {"delete": MailRule.MailAction.DELETE, "move": MailRule.MailAction
 with transaction.atomic():
     for spec in rules.get("mail_rules", []):
         account = MailAccount.objects.filter(name=spec["account"]).first()
-        if account is None:
-            raise SystemExit(f"mail rule {spec['name']}: no mail account named {spec['account']!r} "
-                             "(add it in Paperless: Settings > Mail)")
+        if account is None:  # staging has no mail account, on purpose: skip, don't fail
+            log.append(f"skipped MailRule {spec['name']} (no mail account {spec['account']!r})")
+            continue
         fields = dict(
             account=account, order=spec.get("order", 0), enabled=spec.get("enabled", True),
             folder=spec.get("folder", "INBOX"),
