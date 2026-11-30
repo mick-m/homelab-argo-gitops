@@ -33,6 +33,8 @@ document_types:
   - {name: Insurance, matching: none}       # set by the insurer workflows (Allianz)
   - {name: Receipt, matching: none}         # proof of a payment (Oxigen); the bill it pays is the Bill
   - {name: Mortgage, matching: none}        # set by the PTSB workflow
+  - {name: Investment statement, matching: none}  # E*TRADE statements and cash recaps (workflow)
+  - {name: Trade confirmation, matching: none}    # E*TRADE share sales (workflow)
 
 tags:
   - {name: Sunnyside, matching: auto}
@@ -78,6 +80,7 @@ correspondents:
   - {name: Irish Life, matching: none}      # set by the Irish Life workflow (AIB statements mention Irish Life too)
   - {name: 25 Plus (AIG), matching: none}   # car insurance, 2015-2017: 25 Plus brand, AIG Europe underwriter
   - {name: PTSB, matching: none}            # mortgage lender; set by the PTSB workflow
+  - {name: E*TRADE, matching: none}         # Workday share account; set by the E*TRADE workflows
   # One-offs, set by hand (2026-11-30). Bank of Ireland: the account closed in June 2026.
   - {name: Bank of Ireland, matching: none}
   - {name: Cosy Insulation, matching: none}
@@ -229,6 +232,17 @@ workflows:
     order: 9
     when: {content_regex: "Permanent TSB (plc )?is tied to Irish Life"}
     set: {correspondent: PTSB, document_type: Mortgage}
+  # E*TRADE (Morgan Stanley) downloads for the Workday share account. Their text says
+  # "Workday", which the Workday correspondent matches; these run after matching and
+  # override it. post_consume.py dates them from the file name and titles them.
+  - name: "Statement: E*TRADE"
+    order: 9
+    when: {filename: "ClientStatements_*", content: "Morgan Stanley"}
+    set: {correspondent: E*TRADE, document_type: Investment statement}
+  - name: "Trade: E*TRADE"
+    order: 9
+    when: {filename: "TradeConfirmations_*", content: "Morgan Stanley"}
+    set: {correspondent: E*TRADE, document_type: Trade confirmation}
   # No-claims history letters and certificates, from any insurer: proof for a renewal.
   - name: "Tag: No claims bonus"
     order: 9
