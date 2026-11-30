@@ -206,9 +206,11 @@ def stripe_title(name, content):
 # ... Transaction Type: Sold ... Net Amount $995.00"; dates are MM/DD/YYYY).
 ETRADE_FILE = re.compile(r"^(ClientStatements|TradeConfirmations)_\d+_(\d{2})(\d{2})(\d{2})(?:_\d+)?\.pdf$", re.I)
 ETRADE_PERIOD = re.compile(r"For the Period ([A-Z][a-z]+) \d{1,2}\s*-\s*(?:([A-Z][a-z]+) )?\d{1,2}, \d{4}")
-ETRADE_TRADE = re.compile(r"Settlement Amount \d{2}/\d{2}/\d{4} \d{2}/\d{2}/\d{4} ([\d,]+) ([\d.]+)")
+# From 2026-09 the confirmation has a Currency column and no "$": "Quantity Currency Price
+# ... 10 USD 100.00 ... Net Amount 995.00".
+ETRADE_TRADE = re.compile(r"Settlement Amount \d{2}/\d{2}/\d{4} \d{2}/\d{2}/\d{4} ([\d,]+) (?:USD )?\$?([\d.]+)")
 ETRADE_KIND = re.compile(r"Transaction Type:\s*(\w+)")
-ETRADE_NET = re.compile(r"Net Amount \$([\d,]+\.\d{2})")
+ETRADE_NET = re.compile(r"Net Amount (?:USD )?\$?([\d,]+\.\d{2})")
 
 
 def etrade_title(original_filename, content):
@@ -226,9 +228,10 @@ def etrade_title(original_filename, content):
         kind = {"Sold": "Sale", "Bought": "Purchase"}.get(k[1], k[1]) if k else "Trade"
         detail = f" ({q[1]} @ ${q[2]})" if q else ""
         return day, f"E*TRADE {kind} WDAY {day:%Y-%m-%d}{detail}"
-    if "pleased to enclose your Recap of Cash Management Activity" in t:
-        return day, f"E*TRADE Cash management recap {day:%Y}"
+    # The December statement includes the recap too; only the recap alone has no period.
     p = ETRADE_PERIOD.search(t)
+    if not p and "pleased to enclose your Recap of Cash Management Activity" in t:
+        return day, f"E*TRADE Cash management recap {day:%Y}"
     span = f" ({p[1][:3]}–{p[2][:3]})" if p and p[2] and p[2] != p[1] else ""
     return day, f"E*TRADE Statement {day:%Y-%m}{span}"
 
