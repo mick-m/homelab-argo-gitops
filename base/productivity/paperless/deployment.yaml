@@ -102,6 +102,13 @@ spec:
             # (every PDF is OCR'd; 2 threads, see above). Kept last.
             - name: PAPERLESS_OCR_MODE
               value: redo
+            # Stripe receipt PDFs (Anthropic, Eight Sleep) carry one very high-resolution
+            # image; with OCR mode redo the page renders at ~310 Mpx, over OCRmyPDF's
+            # default limit (179 Mpx): DecompressionBombError (2026-11-30). 400 Mpx fits
+            # them; one such page needs roughly 1-1.5 GB while it is OCRed (limit 3Gi,
+            # one worker). Appended last: staging patches this env list by position.
+            - name: PAPERLESS_OCR_MAX_IMAGE_PIXELS
+              value: "400000000"
           resources:
             requests:
               cpu: 100m
