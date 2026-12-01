@@ -521,6 +521,66 @@ def finish_manual(doc):
         print(f"post_consume: manual {doc.pk} '{doc.title}': no manufacturer matched")
 
 
+# Period start / Period end / Tax year / Closing balance: read back from the titles this
+# script writes (their formats are fixed, see CONVENTIONS.md) rather than from the PDF
+# text, so they stay in step with the title. Closing balance only where the statement
+# labels it (E*TRADE "Ending Total Value", Morgan Stanley "Total Account Value"); not
+# for AIB (the closing figure is not labelled; side text interleaves with it) or PTSB
+# (a separate prepayment credit column sits beside the loan balance).
+MON = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}
+SPAN = re.compile(r"(\d{4})-(\d{2}) \((\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?–(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?\)")
+YEAR_MONTH = re.compile(r"(?:Payslip|Pure Telecom Bill|E\*TRADE Statement) (\d{4})-(\d{2})(?!-)")
+QUARTER = re.compile(r"Morgan Stanley (?:Statement|Plan summary) (\d{4})-Q([1-4])")
+WHOLE_YEAR = re.compile(r"(?:Morgan Stanley Plan summary (\d{4}) \(year-end\)|E\*TRADE Cash management recap (\d{4})|PTSB Mortgage statement (\d{4})$)")
+ETRADE_PERIOD_TEXT = re.compile(r"For the Period ([A-Z][a-z]+) (\d{1,2})\s*-\s*(?:([A-Z][a-z]+) )?(\d{1,2}), (\d{4})")
+ETRADE_END_VALUE = re.compile(r"Ending Total Value \(as of [\d/]+\)\s*\$([\d,]+\.\d{2})")
+MS_ACCOUNT_VALUE = re.compile(r"Total Account Value:\s+(-|\$[\d,]+\.\d{2})\s+(-|\$[\d,]+\.\d{2})")
+
+
+def _month_end(y, m):
+    return (datetime.date(y + m // 12, m % 12 + 1, 1) - datetime.timedelta(days=1))
+
+
+def period_fields(name, doctype, title, created, content):
+    """Period start/end, Tax year and Closing balance for statements, bills and payslips."""
+    out, t = {}, re.sub(r"\s+", " ", content or "")
+    start = end = None
+    m = SPAN.search(title)
+    if m:  # "AIB Statement 2025-04 (19 Mar–28 Apr)", years given only when the span crosses one
+        ey = int(m[8]) if m[8] else int(m[1])
+        end = datetime.date(ey, MON[m[7]], int(m[6]))
+        sy = int(m[5]) if m[5] else (ey - 1 if MON[m[4]] > MON[m[7]] else ey)
+        start = datetime.date(sy, MON[m[4]], int(m[3]))
+    elif (m := YEAR_MONTH.search(title)):
+        y, mo = int(m[1]), int(m[2])
+        start, end = datetime.date(y, mo, 1), _month_end(y, mo)
+        if name == "E*TRADE" and (p := ETRADE_PERIOD_TEXT.search(t)):  # "November 1- December 31, 2025"
+            months = {n: i for i, n in enumerate(("January", "February", "March", "April", "May", "June", "July",
+                                                  "August", "September", "October", "November", "December"), 1)}
+            if p[1] in months and (p[3] or p[1]) in months:
+                end = datetime.date(int(p[5]), months[p[3] or p[1]], int(p[4]))
+                start = datetime.date(end.year - (months[p[1]] > end.month), months[p[1]], int(p[2]))
+    elif (m := QUARTER.search(title)):
+        y, q = int(m[1]), int(m[2])
+        start, end = datetime.date(y, 3 * q - 2, 1), _month_end(y, 3 * q)
+    elif (m := WHOLE_YEAR.search(title)):
+        y = int(next(g for g in m.groups() if g))
+        start, end = datetime.date(y, 1, 1), datetime.date(y, 12, 31)
+    elif name == "PTSB" and (m := re.search(r"PTSB Mortgage statement (\d{4}) \(year to date\)", title)):
+        start, end = datetime.date(int(m[1]), 1, 1), created
+    if start and end and start <= end:
+        out["Period start"], out["Period end"] = start, end
+    if doctype in ("Payslip", "Trade confirmation"):
+        out["Tax year"] = (end or created).year
+    elif doctype == "Tax document" and name == "Revenue" and (y := re.findall(r"\b(20\d\d|19\d\d)\b", title)):
+        out["Tax year"] = int(y[-1])
+    if name == "E*TRADE" and "Statement" in title and (v := ETRADE_END_VALUE.search(t)):
+        out["Closing balance"] = ("USD", _m(v[1]))
+    elif name == "Morgan Stanley" and "Statement" in title and (v := MS_ACCOUNT_VALUE.search(t)):
+        out["Closing balance"] = ("USD", 0.0 if v[2] == "-" else _m(v[2][1:]))
+    return out
+
+
 def set_fields(doc, values):
     from documents.models import CustomField, CustomFieldInstance
     for fname, value in values.items():
@@ -529,7 +589,7 @@ def set_fields(doc, values):
             print(f"post_consume: custom field '{fname}' missing; skipped")
             continue
         store = {"monetary": "value_monetary", "integer": "value_int", "float": "value_float",
-                 "string": "value_text"}[field.data_type]
+                 "string": "value_text", "date": "value_date"}[field.data_type]
         if field.data_type == "monetary":  # a number is euro; ("GBP", 264.0) keeps its currency
             cur, amount = value if isinstance(value, tuple) else ("EUR", value)
             value = f"{cur}{amount:.2f}"
@@ -573,6 +633,8 @@ def main():
         found = morgan_stanley_title(doc.original_filename, doc.content)
     elif name == "Irish Life":
         found = irish_life_title(doc.created, doc.content)
+    elif name == "Paddy Power Betfair":  # titled by hand; only the period fields below
+        found = None
     elif name == "Workday":
         found = workday_payslip(doc.content)
         if found:
@@ -607,6 +669,11 @@ def main():
         set_fields(doc, bill_figures(name, doc.title, doc.content))
     except Exception as e:  # noqa: BLE001
         print(f"post_consume: fields not set for {doc.pk}: {e}")
+    try:
+        doctype = doc.document_type.name if doc.document_type else ""
+        set_fields(doc, period_fields(name, doctype, doc.title, doc.created, doc.content))
+    except Exception as e:  # noqa: BLE001
+        print(f"post_consume: period fields not set for {doc.pk}: {e}")
 
 
 if os.environ.get("DOCUMENT_ID"):
