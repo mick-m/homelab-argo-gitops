@@ -82,6 +82,7 @@ correspondents:
   - {name: 25 Plus (AIG), matching: none}   # car insurance, 2015-2017: 25 Plus brand, AIG Europe underwriter
   - {name: PTSB, matching: none}            # mortgage lender; set by the PTSB workflow
   - {name: E*TRADE, matching: none}         # Workday share account; set by the E*TRADE workflows
+  - {name: Morgan Stanley, matching: none}  # StockPlan Connect, Workday shares 2014-2020; set by workflows
   # One-offs, set by hand (2026-11-30). Bank of Ireland: the account closed in June 2026.
   - {name: Bank of Ireland, matching: none}
   - {name: Cosy Insulation, matching: none}
@@ -244,6 +245,24 @@ workflows:
     order: 9
     when: {filename: "TradeConfirmations_*", content: "Morgan Stanley"}
     set: {correspondent: E*TRADE, document_type: Trade confirmation}
+  # Morgan Stanley StockPlan Connect downloads (Workday shares, 2014-2020). Their text says
+  # "Workday" too; these run after matching and override it. post_consume.py dates and titles.
+  - name: "Statement: Morgan Stanley"
+    order: 9
+    when: {filename: "*Holdings*Account*Statement*", content: "Morgan Stanley"}
+    set: {correspondent: Morgan Stanley, document_type: Investment statement}
+  - name: "Plan summary: Morgan Stanley"
+    order: 9
+    when: {filename: "*Stock*Plan*Summary*", content: "Morgan Stanley"}
+    set: {correspondent: Morgan Stanley, document_type: Investment statement}
+  - name: "Trade: Morgan Stanley"
+    order: 9
+    when: {filename: "*Consolidated*Confirm*", content: "Morgan Stanley"}
+    set: {correspondent: Morgan Stanley, document_type: Trade confirmation}
+  - name: "W-8BEN: Morgan Stanley"
+    order: 9
+    when: {filename: "*W-8BEN*", content: "Morgan Stanley"}
+    set: {correspondent: Morgan Stanley, document_type: Tax document}
   # No-claims history letters and certificates, from any insurer: proof for a renewal.
   - name: "Tag: No claims bonus"
     order: 9

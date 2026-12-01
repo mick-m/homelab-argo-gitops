@@ -36,6 +36,9 @@
 #   requested online open with a cover letter dated the request day, so a past year is
 #   dated 31 December and titled "PTSB Mortgage statement 2025"; the current year's is
 #   year to date, dated by the letter (ptsb_title()).
+# Morgan Stanley StockPlan Connect (Workday shares, 2014-2020): quarterly account
+#   statements and plan summaries by their period, sale confirmations by trade date with
+#   Amount = net USD, the W-8BEN by the date in its file name (morgan_stanley_title()).
 # E*TRADE (Workday shares): dated by the MMDDYY in the file name (Paperless reads the
 #   US dates in the text day-first); statements, the yearly cash recap and sale
 #   confirmations titled apart; a sale's Amount is its Net Amount in USD (etrade_title()).
@@ -255,6 +258,51 @@ def ptsb_title(created, added, content):
     return datetime.date(year, 12, 31), f"PTSB Mortgage statement {year}"
 
 
+# StockPlan Connect downloads: "Holdings Account Statement MM_DD_YYYY.pdf" (spaces or
+# underscores; the date is the issue date), "Quarterly Stock Plan Summary MM_DD_YYYY.pdf",
+# "Consolidated Confirm MM_DD_YYYY.pdf", "User Certified W-8BEN MM_DD_YYYY.pdf".
+MS_FILE = re.compile(r"^(Holdings[ _]Account[ _]Statement|Quarterly[ _]Stock[ _]Plan[ _]Summary|Consolidated[ _]Confirm|User[ _]Certified[ _]W-8BEN)"
+                     r"[ _](\d{2})_(\d{2})_(\d{4})", re.I)
+MS_PERIOD = re.compile(r"(Quarterly|Year-End)? ?(?:Stock Plan Summary|For the Period) ([A-Z][a-z]+ \d{1,2}, \d{4}) - ([A-Z][a-z]+ \d{1,2}, \d{4})")
+MS_SALE = re.compile(r"You sold ([\d,]+)(?:\.\d+)? at a price of ([\d.]+) on Trade Date (\d{2})/(\d{2})/(\d{2})")
+MS_NET = re.compile(r"Net Amount \$([\d,]+\.\d{2})")
+
+
+def _month_day_year(text):
+    return datetime.datetime.strptime(text, "%B %d, %Y").date()
+
+
+def morgan_stanley_title(original_filename, content):
+    """Returns (date, title) for a StockPlan Connect download, or None."""
+    m = MS_FILE.match(original_filename or "")
+    if not m:
+        return None
+    kind = m[1].lower().replace("_", " ")
+    t = re.sub(r"\s+", " ", content or "")
+    try:
+        named = datetime.date(int(m[4]), int(m[2]), int(m[3]))
+    except ValueError:
+        named = None
+    if kind.startswith("consolidated"):
+        s = MS_SALE.search(t)
+        if not s:
+            return None
+        day = datetime.date(2000 + int(s[5]), int(s[3]), int(s[4]))
+        price = s[2].rstrip("0").rstrip(".") if "." in s[2] else s[2]  # 145.7100 -> 145.71
+        return day, f"Morgan Stanley Sale WDAY {day:%Y-%m-%d} ({s[1]} @ ${price})"
+    if kind.startswith("user"):
+        return (named, f"Morgan Stanley W-8BEN {named:%Y-%m-%d}") if named else None
+    p = MS_PERIOD.search(t)
+    if not p:
+        return None
+    start, end = _month_day_year(p[2]), _month_day_year(p[3])
+    if kind.startswith("holdings"):
+        return end, f"Morgan Stanley Statement {end:%Y}-Q{(end.month - 1) // 3 + 1}"
+    if (end - start).days > 120:
+        return end, f"Morgan Stanley Plan summary {end:%Y} (year-end)"
+    return end, f"Morgan Stanley Plan summary {end:%Y}-Q{(end.month - 1) // 3 + 1}"
+
+
 def _date(d, m, y):
     try:
         return datetime.date(int(y), MON.index(m[:3].title()) + 1, int(d))
@@ -338,6 +386,10 @@ def bill_figures(name, title, content):
         m = re.search(r"Total Paid\s*€\s*" + MONEY, t)
         if m:
             out = {"Amount": _m(m[1])}
+    elif name == "Morgan Stanley" and "Sale WDAY" in title:  # a sale: its Net Amount, in USD
+        m = MS_NET.search(t)
+        if m:
+            out["Amount"] = ("USD", _m(m[1]))
     elif name == "E*TRADE" and "WDAY" in title:  # a sale: its Net Amount, in USD
         m = ETRADE_NET.search(t)
         if m:
@@ -517,6 +569,8 @@ def main():
         found = ptsb_title(doc.created, doc.added.date(), doc.content)
     elif name == "E*TRADE":
         found = etrade_title(doc.original_filename, doc.content)
+    elif name == "Morgan Stanley":
+        found = morgan_stanley_title(doc.original_filename, doc.content)
     elif name == "Irish Life":
         found = irish_life_title(doc.created, doc.content)
     elif name == "Workday":
@@ -538,7 +592,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE") + STRIPE:
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE", "Morgan Stanley") + STRIPE:
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
