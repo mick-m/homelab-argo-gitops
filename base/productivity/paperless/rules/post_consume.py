@@ -32,6 +32,10 @@
 # Allianz: "Allianz Home insurance 2026-11" by policy kind and receipt date (allianz_title()).
 # Irish Life: yearly protection statements titled by year (irish_life_title()).
 # Stripe receipts (Anthropic, Eight Sleep, Glossika): by payment date, Amount in its currency.
+# PTSB mortgage statements: "Statement Year: 2025" in the transaction history; copies
+#   requested online open with a cover letter dated the request day, so a past year is
+#   dated 31 December and titled "PTSB Mortgage statement 2025"; the current year's is
+#   year to date, dated by the letter (ptsb_title()).
 # E*TRADE (Workday shares): dated by the MMDDYY in the file name (Paperless reads the
 #   US dates in the text day-first); statements, the yearly cash recap and sale
 #   confirmations titled apart; a sale's Amount is its Net Amount in USD (etrade_title()).
@@ -234,6 +238,21 @@ def etrade_title(original_filename, content):
         return day, f"E*TRADE Cash management recap {day:%Y}"
     span = f" ({p[1][:3]}–{p[2][:3]})" if p and p[2] and p[2] != p[1] else ""
     return day, f"E*TRADE Statement {day:%Y-%m}{span}"
+
+
+PTSB_YEAR = re.compile(r"Statement Year:\s*((?:19|20)\d\d)")
+
+
+def ptsb_title(created, added, content):
+    """Returns (date, title) for a PTSB mortgage statement, or None for other PTSB letters.
+    `added` (upload day) decides whether the year was complete, so a rerun gives the same result."""
+    m = PTSB_YEAR.search(content or "")
+    if not m:
+        return None
+    year = int(m[1])
+    if year >= added.year:  # this year's: up to the request date (the cover letter's)
+        return (created if created and created.year == year else added), f"PTSB Mortgage statement {year} (year to date)"
+    return datetime.date(year, 12, 31), f"PTSB Mortgage statement {year}"
 
 
 def _date(d, m, y):
@@ -494,6 +513,8 @@ def main():
         found = allianz_title(doc.original_filename, doc.content)
     elif name in STRIPE:
         found = stripe_title(name, doc.content)
+    elif name == "PTSB":
+        found = ptsb_title(doc.created, doc.added.date(), doc.content)
     elif name == "E*TRADE":
         found = etrade_title(doc.original_filename, doc.content)
     elif name == "Irish Life":
