@@ -145,6 +145,12 @@ braces. The nightly `paperless-export` CronJob (prod only) writes a full export 
 `documents/paperless/export` on the NAS. The Paperless image tag appears in the
 Deployment, the Job and the CronJob; keep them in step.
 
+**paperless-mcp is cluster-internal on purpose.** It reads every Paperless document
+(as the view-only user `mcp-reader`, kept view-only by `apply_rules.py`) and has no
+login, so it has no Ingress and a NetworkPolicy that admits only Open WebUI — the
+first NetworkPolicy here. A new client needs a line in that policy, not an Ingress.
+Code and image: private repo `mick-m/paperless-mcp`; bump the `sha-` tag here to release.
+
 **Don't `kubectl apply` to the clusters to "fix" something.** Staging self-heals
 and will revert you; prod does not self-heal and will silently drift from git.
 Change the manifest.

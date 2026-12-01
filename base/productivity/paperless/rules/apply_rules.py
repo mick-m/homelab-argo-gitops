@@ -146,4 +146,61 @@ with transaction.atomic():
         elif changed:
             log.append(f"updated MailRule {rule.name} ({', '.join(changed)})")
 
+# Read-only users (see "readers" in rules.yaml). View permissions only, on the group;
+# the users get no password, no staff/superuser flag and no permissions of their own.
+READ_PERMS = ["view_document", "view_correspondent", "view_documenttype", "view_tag",
+              "view_customfield", "view_note", "view_storagepath"]
+readers = rules.get("readers")
+granted = []
+if readers:
+    from django.contrib.auth.models import Group, Permission, User
+    from documents.models import Document
+    from guardian.models import GroupObjectPermission
+    from guardian.shortcuts import assign_perm
+
+    with transaction.atomic():
+        group, created = Group.objects.get_or_create(name=readers["group"])
+        perms = list(Permission.objects.filter(content_type__app_label="documents", codename__in=READ_PERMS))
+        if set(group.permissions.all()) != set(perms):
+            group.permissions.set(perms)
+            log.append(f"{'created' if created else 'updated'} group {group.name} "
+                       f"({', '.join(sorted(p.codename for p in perms))})")
+        for name in readers.get("users", []):
+            user, created = User.objects.get_or_create(username=name, defaults={"is_active": True})
+            fixed = []
+            if created or user.has_usable_password():
+                user.set_unusable_password()
+                fixed.append("no password")
+            if user.is_staff or user.is_superuser:
+                user.is_staff = user.is_superuser = False
+                fixed.append("not staff or superuser")
+            if fixed:
+                user.save()
+            if user.user_permissions.exists():
+                user.user_permissions.clear()
+                fixed.append("own permissions removed")
+            if not user.groups.filter(pk=group.pk).exists() or user.groups.count() != 1:
+                user.groups.set([group])
+                fixed.append(f"only in group {group.name}")
+            if created or fixed:
+                log.append(f"{'created' if created else 'updated'} reader {name} ({', '.join(fixed)})")
+
+        # Owned documents are hidden from everyone else: let the group see each one.
+        view = Permission.objects.get(content_type__app_label="documents", codename="view_document")
+        have = set(GroupObjectPermission.objects.filter(group=group, permission=view)
+                   .values_list("object_pk", flat=True))
+        for doc in Document.objects.exclude(owner=None).only("pk"):
+            if str(doc.pk) not in have:
+                assign_perm(view, group, doc)
+                granted.append(doc.pk)
+    if granted:
+        log.append(f"group {group.name} may now view {len(granted)} owned documents")
+        try:  # the search index stores who may see each document: refresh those
+            from documents.search import get_backend
+            backend = get_backend()
+            for doc in Document.objects.filter(pk__in=granted):
+                backend.add_or_update(doc)
+        except Exception as e:  # noqa: BLE001
+            log.append(f"search index not updated for the newly visible documents: {e}")
+
 print("paperless-rules: " + ("; ".join(log) if log else "nothing to change"))

@@ -598,8 +598,36 @@ def set_fields(doc, values):
         print(f"post_consume: document {doc.pk} fields {values}")
 
 
+READERS_GROUP = "Read only"  # rules.yaml "readers"; apply_rules.py sets it up
+
+
+def share_with_readers(doc):
+    """An uploaded document has an owner, which hides it from every other user: let the
+    read-only group (paperless-mcp) view it, and refresh the search index's viewers.
+    apply_rules.py does the same for any document this missed."""
+    if doc.owner_id is None:
+        return
+    from django.contrib.auth.models import Group, Permission
+    from guardian.models import GroupObjectPermission
+    from guardian.shortcuts import assign_perm
+    group = Group.objects.filter(name=READERS_GROUP).first()
+    if group is None:
+        return
+    view = Permission.objects.get(content_type__app_label="documents", codename="view_document")
+    if GroupObjectPermission.objects.filter(group=group, permission=view, object_pk=str(doc.pk)).exists():
+        return
+    assign_perm(view, group, doc)
+    from documents.search import get_backend
+    get_backend().add_or_update(doc.root_document if doc.root_document_id else doc)
+    print(f"post_consume: document {doc.pk} visible to {READERS_GROUP}")
+
+
 def main():
     doc = Document.objects.get(pk=int(os.environ["DOCUMENT_ID"]))
+    try:
+        share_with_readers(doc)
+    except Exception as e:  # noqa: BLE001
+        print(f"post_consume: {READERS_GROUP} not given view of {doc.pk}: {e}")
     name = doc.correspondent.name if doc.correspondent else ""
     if doc.document_type and doc.document_type.name == "Manual":
         try:

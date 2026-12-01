@@ -7,4 +7,5 @@ resources:
   - nextcloud
   - paperless
   - paperless-gpt
+  - paperless-mcp
   - today

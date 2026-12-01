@@ -1,0 +1,27 @@
+# Only Open WebUI (utilities) may reach paperless-mcp: it reads every document and has
+# no login of its own. The first NetworkPolicy in this repo; K3s enforces them (its
+# built-in kube-router controller). Kubelet probes come from the node and are allowed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: paperless-mcp
+  namespace: productivity
+  labels:
+    app.kubernetes.io/name: paperless-mcp
+    app.kubernetes.io/part-of: homelab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: paperless-mcp
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: utilities
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: open-webui
+      ports:
+        - port: 8000
+          protocol: TCP
