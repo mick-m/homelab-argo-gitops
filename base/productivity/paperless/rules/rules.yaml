@@ -14,18 +14,22 @@
 #   Trigger tags for other tools must be "none": an "auto" tag can be put on new
 #   documents by Paperless's classifier (how paperless-gpt kept firing).
 
+# No type is guessed (matching: auto) or matched on a loose word: an untyped document is
+# easy to find and fix, a wrongly typed one is trusted (2026-12-01: an RSU working record
+# containing the word "payslip" was typed Payslip). Types are set by the workflows,
+# post_consume.py or by hand.
 document_types:
   - {name: Bill, matching: none}            # set by the workflows below
-  - {name: Invoice, matching: auto}
-  - {name: Quote, matching: auto}
-  - {name: Payslip, matching: regex, match: "pay ?slip"}
-  - {name: Contract, matching: auto}
-  - {name: Employment letter, matching: auto}
-  - {name: Certificate, matching: auto}
-  - {name: Reference, matching: auto}
-  - {name: Lease / Tenancy, matching: auto}
-  - {name: Report / Plans, matching: auto}
-  - {name: Correspondence, matching: auto}
+  - {name: Invoice, matching: none}
+  - {name: Quote, matching: none}
+  - {name: Payslip, matching: none}         # set by post_consume.py (Workday payslips, both layouts)
+  - {name: Contract, matching: none}
+  - {name: Employment letter, matching: none}
+  - {name: Certificate, matching: none}
+  - {name: Reference, matching: none}
+  - {name: Lease / Tenancy, matching: none}
+  - {name: Report / Plans, matching: none}
+  - {name: Correspondence, matching: none}
   - {name: ID document, matching: none}
   - {name: Bank statement, matching: none}  # set by the AIB and Revolut workflows
   - {name: Tax document, matching: none}    # set by the Revenue workflow
@@ -52,10 +56,17 @@ tags:
   # The 2025 kitchen extension: Designer Kitchens quotes and statements (jobs DK8335 and
   # DK8862), plans and sign-off. Set by hand.
   - {name: Kitchen extension, matching: none}
+  # Superseded: a later document replaces this one (an earlier statement of the same job,
+  # a quote that became a contract). Leave it out of totals. Set by hand.
+  - {name: Superseded, matching: none}
+  # Working record: prepared from other documents (a calculation or summary), not an
+  # original from the sender. Set by hand.
+  - {name: Working record, matching: none}
 
 # Custom fields: figures to sort, filter and total by. post_consume.py fills them
 # for the recurring bills (Flogas, Pure Telecom, Oxigen) and Workday payslips;
-# one-off documents were filled once. Monetary values are euro.
+# one-off documents were filled once. Monetary values carry their currency (EUR unless
+# shown otherwise: share documents are USD, some receipts GBP or USD).
 custom_fields:
   - {name: Amount, type: monetary}                 # total of a bill, invoice or quote, incl VAT
   - {name: kWh, type: integer}                     # energy used (gas or electricity)
@@ -74,6 +85,11 @@ custom_fields:
   - {name: Manufacturer, type: string}             # manuals: from the manufacturers list below
   - {name: Tax balance, type: monetary}            # Statement of Liability: + refund, - owed
   - {name: Base salary, type: monetary}            # contracts/offer letters: annual base, set by hand
+  # Filled by post_consume.py from the titles it writes (see CONVENTIONS.md):
+  - {name: Period start, type: date}               # first day a statement, bill or payslip covers
+  - {name: Period end, type: date}                 # last day it covers
+  - {name: Tax year, type: integer}                # payslips, share sales, Revenue documents
+  - {name: Closing balance, type: monetary}        # share account value at period end (E*TRADE, Morgan Stanley), USD
 
 # Regular senders only: their matching rule. One-off correspondents stay in the UI.
 correspondents:
