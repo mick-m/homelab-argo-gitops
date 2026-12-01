@@ -622,6 +622,10 @@ def share_with_readers(doc):
             continue
         assign_perm(perm, group, obj)
         if obj is doc:
+            # Full-text search counts only permissions given to a user directly: give the
+            # group's members view of the document too, then refresh its index entry.
+            for user in group.user_set.all():
+                assign_perm(perm, user, doc)
             from documents.search import get_backend
             get_backend().add_or_update(doc.root_document if doc.root_document_id else doc)
         print(f"post_consume: {obj._meta.model_name} {obj.pk} visible to {READERS_GROUP}")
