@@ -11,7 +11,10 @@
 #     paperless-mcp  PAPERLESS_TOKEN  API token of mcp-reader (Django admin:
 #                    https://paperless.sunnyside.home/admin/authtoken/tokenproxy/add/)
 #     ghcr-pull      docker-registry  already there for today (read:packages only)
-#   Until paperless-mcp exists the pod waits in CreateContainerConfigError.
+#   Optional: without it the pod still starts (healthy) and its tools answer that no
+#   token is set. Required would deadlock the first sync: Argo CD runs the rules Job,
+#   which creates mcp-reader, only once every pod is healthy. After creating or
+#   changing the Secret: kubectl -n productivity rollout restart deploy/paperless-mcp
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -39,7 +42,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: paperless-mcp
-          image: ghcr.io/mick-m/paperless-mcp:sha-f849f59
+          image: ghcr.io/mick-m/paperless-mcp:sha-a3a85ab
           ports:
             - containerPort: 8000
           env:
@@ -54,6 +57,7 @@ spec:
                 secretKeyRef:
                   name: paperless-mcp
                   key: PAPERLESS_TOKEN
+                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
