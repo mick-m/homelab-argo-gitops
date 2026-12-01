@@ -527,7 +527,7 @@ def finish_manual(doc):
 # labels it (E*TRADE "Ending Total Value", Morgan Stanley "Total Account Value"); not
 # for AIB (the closing figure is not labelled; side text interleaves with it) or PTSB
 # (a separate prepayment credit column sits beside the loan balance).
-MON = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}
+MONTH_NUM = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}  # not MON: that name is taken above
 SPAN = re.compile(r"(\d{4})-(\d{2}) \((\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?–(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?\)")
 YEAR_MONTH = re.compile(r"(?:Payslip|Pure Telecom Bill|E\*TRADE Statement) (\d{4})-(\d{2})(?!-)")
 QUARTER = re.compile(r"Morgan Stanley (?:Statement|Plan summary) (\d{4})-Q([1-4])")
@@ -548,9 +548,9 @@ def period_fields(name, doctype, title, created, content):
     m = SPAN.search(title)
     if m:  # "AIB Statement 2025-04 (19 Mar–28 Apr)", years given only when the span crosses one
         ey = int(m[8]) if m[8] else int(m[1])
-        end = datetime.date(ey, MON[m[7]], int(m[6]))
-        sy = int(m[5]) if m[5] else (ey - 1 if MON[m[4]] > MON[m[7]] else ey)
-        start = datetime.date(sy, MON[m[4]], int(m[3]))
+        end = datetime.date(ey, MONTH_NUM[m[7]], int(m[6]))
+        sy = int(m[5]) if m[5] else (ey - 1 if MONTH_NUM[m[4]] > MONTH_NUM[m[7]] else ey)
+        start = datetime.date(sy, MONTH_NUM[m[4]], int(m[3]))
     elif (m := YEAR_MONTH.search(title)):
         y, mo = int(m[1]), int(m[2])
         start, end = datetime.date(y, mo, 1), _month_end(y, mo)
