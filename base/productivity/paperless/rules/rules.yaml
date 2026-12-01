@@ -73,6 +73,7 @@ custom_fields:
   - {name: Bonus, type: monetary}                  # Workday Bonus Plan; only on payslips where it was paid
   - {name: Manufacturer, type: string}             # manuals: from the manufacturers list below
   - {name: Tax balance, type: monetary}            # Statement of Liability: + refund, - owed
+  - {name: Base salary, type: monetary}            # contracts/offer letters: annual base, set by hand
 
 # Regular senders only: their matching rule. One-off correspondents stay in the UI.
 correspondents:
