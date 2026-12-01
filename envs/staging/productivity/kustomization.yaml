@@ -104,6 +104,25 @@ patches:
                   - name: PAPERLESS_PUBLIC_URL
                     value: https://staging-paperless.sunnyside.home
 
+  # Links from paperless-mcp's answers go to staging Paperless (no Ingress to patch:
+  # paperless-mcp is cluster-internal).
+  - target:
+      kind: Deployment
+      name: paperless-mcp
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: paperless-mcp
+      spec:
+        template:
+          spec:
+            containers:
+              - name: paperless-mcp
+                env:
+                  - name: PUBLIC_URL
+                    value: https://staging-paperless.sunnyside.home
+
   # The nightly Paperless export writes to the NAS (documents/paperless/export);
   # only prod's archive belongs there.
   - target:

@@ -215,6 +215,18 @@ mail_rules:
     action: tag
     action_parameter: Paperless
 
+
+# Read-only API access for paperless-mcp (repo mick-m/paperless-mcp), which lets local
+# models answer questions from Paperless. apply_rules.py creates the group with view
+# permissions only and the user with no password (it signs in only with the token Mick
+# creates in Django admin), and keeps both that way: a user made staff or superuser, or
+# given permissions of its own, is put back. Documents with an owner (UI uploads) are
+# hidden from other users, so the group is given view permission on each of them here
+# and by post_consume.py for new ones; unowned documents are visible anyway.
+readers:
+  group: "Read only"
+  users: [mcp-reader]
+
 workflows:
   # Manuals and user guides: wording found on their covers. Runs before the
   # classifier's guess sticks (manuals were filed as Certificate). Not "installation

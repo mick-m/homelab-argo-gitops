@@ -1,0 +1,78 @@
+# paperless-mcp: read-only MCP server (Streamable HTTP) over Paperless, so local models
+# in Open WebUI can answer questions from it. Repo: github.com/mick-m/paperless-mcp
+# (private); image ghcr.io/mick-m/paperless-mcp, pinned by commit.
+#
+# - Cluster-internal only: no Ingress. Open WebUI uses
+#   http://paperless-mcp.productivity.svc.cluster.local/mcp, and the NetworkPolicy lets
+#   nothing else in. It has no login of its own.
+# - Read-only: GET-only code, and the token is the Paperless user mcp-reader, which
+#   paperless/rules/apply_rules.py keeps view-only ("readers" in rules.yaml).
+# - Secrets, created by hand in each cluster (never in git):
+#     paperless-mcp  PAPERLESS_TOKEN  API token of mcp-reader (Django admin:
+#                    https://paperless.sunnyside.home/admin/authtoken/tokenproxy/add/)
+#     ghcr-pull      docker-registry  already there for today (read:packages only)
+#   Until paperless-mcp exists the pod waits in CreateContainerConfigError.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless-mcp
+  namespace: productivity
+  labels:
+    app.kubernetes.io/name: paperless-mcp
+    app.kubernetes.io/part-of: homelab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: paperless-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: paperless-mcp
+        app.kubernetes.io/part-of: homelab
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: paperless-mcp
+          image: ghcr.io/mick-m/paperless-mcp:sha-f849f59
+          ports:
+            - containerPort: 8000
+          env:
+            - name: TZ
+              value: Europe/Dublin
+            - name: PAPERLESS_URL
+              value: http://paperless.productivity.svc.cluster.local
+            - name: PUBLIC_URL
+              value: https://paperless.sunnyside.home
+            - name: PAPERLESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-mcp
+                  key: PAPERLESS_TOKEN
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
