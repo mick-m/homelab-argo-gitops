@@ -222,7 +222,8 @@ mail_rules:
 # creates in Django admin), and keeps both that way: a user made staff or superuser, or
 # given permissions of its own, is put back. Documents with an owner (UI uploads) are
 # hidden from other users, so the group is given view permission on each of them here
-# and by post_consume.py for new ones; unowned documents are visible anyway.
+# and by post_consume.py for new ones; unowned documents are visible anyway. The same goes
+# for senders, types and tags created in the UI (they have an owner too).
 readers:
   group: "Read only"
   users: [mcp-reader]

@@ -602,24 +602,29 @@ READERS_GROUP = "Read only"  # rules.yaml "readers"; apply_rules.py sets it up
 
 
 def share_with_readers(doc):
-    """An uploaded document has an owner, which hides it from every other user: let the
-    read-only group (paperless-mcp) view it, and refresh the search index's viewers.
-    apply_rules.py does the same for any document this missed."""
-    if doc.owner_id is None:
-        return
+    """Anything with an owner is hidden from every other user: an uploaded document, and a
+    sender, type or tag created in the UI. Let the read-only group (paperless-mcp) view this
+    document and what it is filed under, and refresh the search index's viewers.
+    apply_rules.py does the same on every sync for anything this missed."""
     from django.contrib.auth.models import Group, Permission
     from guardian.models import GroupObjectPermission
     from guardian.shortcuts import assign_perm
     group = Group.objects.filter(name=READERS_GROUP).first()
     if group is None:
         return
-    view = Permission.objects.get(content_type__app_label="documents", codename="view_document")
-    if GroupObjectPermission.objects.filter(group=group, permission=view, object_pk=str(doc.pk)).exists():
-        return
-    assign_perm(view, group, doc)
-    from documents.search import get_backend
-    get_backend().add_or_update(doc.root_document if doc.root_document_id else doc)
-    print(f"post_consume: document {doc.pk} visible to {READERS_GROUP}")
+    objs = [doc, doc.correspondent, doc.document_type, *doc.tags.all()]
+    for obj in objs:
+        if obj is None or obj.owner_id is None:
+            continue
+        perm = Permission.objects.get(content_type__app_label="documents",
+                                      codename=f"view_{obj._meta.model_name}")
+        if GroupObjectPermission.objects.filter(group=group, permission=perm, object_pk=str(obj.pk)).exists():
+            continue
+        assign_perm(perm, group, obj)
+        if obj is doc:
+            from documents.search import get_backend
+            get_backend().add_or_update(doc.root_document if doc.root_document_id else doc)
+        print(f"post_consume: {obj._meta.model_name} {obj.pk} visible to {READERS_GROUP}")
 
 
 def main():

@@ -185,14 +185,25 @@ if readers:
             if created or fixed:
                 log.append(f"{'created' if created else 'updated'} reader {name} ({', '.join(fixed)})")
 
-        # Owned documents are hidden from everyone else: let the group see each one.
-        view = Permission.objects.get(content_type__app_label="documents", codename="view_document")
-        have = set(GroupObjectPermission.objects.filter(group=group, permission=view)
-                   .values_list("object_pk", flat=True))
-        for doc in Document.objects.exclude(owner=None).only("pk"):
-            if str(doc.pk) not in have:
-                assign_perm(view, group, doc)
-                granted.append(doc.pk)
+        # Anything with an owner is hidden from everyone else: documents uploaded in the UI,
+        # and senders, types and tags created in the UI before they were managed here. Let
+        # the group see each one, or a reader finds documents with no sender or type, and
+        # no sender called Flogas (2026-12-01).
+        from documents.models import StoragePath
+        for model in (Document, Correspondent, DocumentType, Tag, CustomField, StoragePath):
+            if not any(f.name == "owner" for f in model._meta.get_fields()):
+                continue  # (custom fields have no owner in 3.4: always visible)
+            perm = Permission.objects.get(content_type__app_label="documents",
+                                          codename=f"view_{model._meta.model_name}")
+            have = set(GroupObjectPermission.objects.filter(group=group, permission=perm)
+                       .values_list("object_pk", flat=True))
+            new = [o for o in model.objects.exclude(owner=None).only("pk") if str(o.pk) not in have]
+            for o in new:
+                assign_perm(perm, group, o)
+            if model is Document:
+                granted = [o.pk for o in new]
+            elif new:
+                log.append(f"group {group.name} may now view {len(new)} owned {model._meta.verbose_name_plural}")
     if granted:
         log.append(f"group {group.name} may now view {len(granted)} owned documents")
         try:  # the search index stores who may see each document: refresh those
