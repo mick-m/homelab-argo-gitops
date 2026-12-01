@@ -80,6 +80,7 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
 | Period start, Period end | Span covered by a statement, bill or payslip. |
 | Tax year | Year a payslip, share sale or Revenue document belongs to. |
 | Closing balance | Share account value at the end of the period (E*TRADE, Morgan Stanley), USD. Not set on bank or mortgage statements. |
+| Loan balance | PTSB mortgage balance at the end of the statement, EUR (already net of repayments; the prepayment credit is separate). |
 
 ## Tags
 
@@ -108,7 +109,9 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
 ## Pitfalls
 
 - PTSB mortgage statements have a **Prepayment (CR)** column beside the **Current Loan
-  Balance**; the loan balance is the running balance column, already net of prepayments.
+  Balance**; the `Loan balance` field holds the latter. Prepayments held as a credit do not
+  reduce it. The statements do not print the interest rate: it is in a note on the loan
+  details letter.
 - E*TRADE's own Gains & Losses spreadsheet labels the proceeds column "Gain/Loss"; the
   real gain or loss is "Adjusted Gain/Loss".
 - Flogas bills with the Estimated read tag overstate or understate use; the next actual

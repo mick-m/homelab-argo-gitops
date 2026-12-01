@@ -525,8 +525,8 @@ def finish_manual(doc):
 # script writes (their formats are fixed, see CONVENTIONS.md) rather than from the PDF
 # text, so they stay in step with the title. Closing balance only where the statement
 # labels it (E*TRADE "Ending Total Value", Morgan Stanley "Total Account Value"); not
-# for AIB (the closing figure is not labelled; side text interleaves with it) or PTSB
-# (a separate prepayment credit column sits beside the loan balance).
+# for AIB (the closing figure is not labelled; side text interleaves with it). PTSB
+# statements get Loan balance instead (a prepayment credit column sits beside it).
 MONTH_NUM = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)}  # not MON: that name is taken above
 SPAN = re.compile(r"(\d{4})-(\d{2}) \((\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?–(\d{1,2}) ([A-Z][a-z]{2})(?: (\d{4}))?\)")
 YEAR_MONTH = re.compile(r"(?:Payslip|Pure Telecom Bill|E\*TRADE Statement) (\d{4})-(\d{2})(?!-)")
@@ -535,6 +535,20 @@ WHOLE_YEAR = re.compile(r"(?:Morgan Stanley Plan summary (\d{4}) \(year-end\)|E\
 ETRADE_PERIOD_TEXT = re.compile(r"For the Period ([A-Z][a-z]+) (\d{1,2})\s*-\s*(?:([A-Z][a-z]+) )?(\d{1,2}), (\d{4})")
 ETRADE_END_VALUE = re.compile(r"Ending Total Value \(as of [\d/]+\)\s*\$([\d,]+\.\d{2})")
 MS_ACCOUNT_VALUE = re.compile(r"Total Account Value:\s+(-|\$[\d,]+\.\d{2})\s+(-|\$[\d,]+\.\d{2})")
+# PTSB: the loan balance column is the only one whose figures (over 1,000) are marked DR; the
+# prepayment credit beside it is marked CR. The last one before the explanation page (which has
+# made-up sample figures) is the balance at the end of the statement. Checked 2026-12-01: each
+# year's figure equals the next statement's "Balance Carried Fwd."
+PTSB_DR_BALANCE = re.compile(r"(\d{1,3}(?:,\d{3})+\.\d{2})[^\d]{0,15}?DR")
+
+
+def ptsb_loan_balance(text):
+    a = text.find("Statement Year:")
+    if a < 0:
+        return None
+    b = text.find("Your Mortgage Statement Explained", a)
+    found = PTSB_DR_BALANCE.findall(text[a:b if b > 0 else None])
+    return _m(found[-1]) if found else None
 
 
 def _month_end(y, m):
@@ -578,6 +592,8 @@ def period_fields(name, doctype, title, created, content):
         out["Closing balance"] = ("USD", _m(v[1]))
     elif name == "Morgan Stanley" and "Statement" in title and (v := MS_ACCOUNT_VALUE.search(t)):
         out["Closing balance"] = ("USD", 0.0 if v[2] == "-" else _m(v[2][1:]))
+    elif name == "PTSB" and "Mortgage statement" in title and (v := ptsb_loan_balance(t)) is not None:
+        out["Loan balance"] = v
     return out
 
 
