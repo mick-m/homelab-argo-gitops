@@ -155,7 +155,7 @@ granted = []
 if readers:
     from django.contrib.auth.models import Group, Permission, User
     from documents.models import Document
-    from guardian.models import GroupObjectPermission
+    from guardian.models import GroupObjectPermission, UserObjectPermission
     from guardian.shortcuts import assign_perm
 
     with transaction.atomic():
@@ -202,10 +202,21 @@ if readers:
                 assign_perm(perm, group, o)
             if model is Document:
                 granted = [o.pk for o in new]
+                # Full-text search only honours permissions given to a user directly, not
+                # through a group (its index stores viewer user ids): give each reader view
+                # on owned documents too, or search misses them (2026-12-01: no "BER" hits).
+                for user in User.objects.filter(username__in=readers.get("users", [])):
+                    have_u = set(UserObjectPermission.objects.filter(user=user, permission=perm)
+                                 .values_list("object_pk", flat=True))
+                    for o in Document.objects.exclude(owner=None).only("pk"):
+                        if str(o.pk) not in have_u:
+                            assign_perm(perm, user, o)
+                            granted.append(o.pk)
+                granted = sorted(set(granted))
             elif new:
                 log.append(f"group {group.name} may now view {len(new)} owned {model._meta.verbose_name_plural}")
     if granted:
-        log.append(f"group {group.name} may now view {len(granted)} owned documents")
+        log.append(f"readers may now view {len(granted)} owned documents (search index refreshed)")
         try:  # the search index stores who may see each document: refresh those
             from documents.search import get_backend
             backend = get_backend()
