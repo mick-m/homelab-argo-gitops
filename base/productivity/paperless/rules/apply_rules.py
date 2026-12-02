@@ -216,13 +216,10 @@ if readers:
             elif new:
                 log.append(f"group {group.name} may now view {len(new)} owned {model._meta.verbose_name_plural}")
     if granted:
-        log.append(f"readers may now view {len(granted)} owned documents (search index refreshed)")
-        try:  # the search index stores who may see each document: refresh those
-            from documents.search import get_backend
-            backend = get_backend()
-            for doc in Document.objects.filter(pk__in=granted):
-                backend.add_or_update(doc)
-        except Exception as e:  # noqa: BLE001
-            log.append(f"search index not updated for the newly visible documents: {e}")
+        # This Job's data directory is an emptyDir, not Paperless's volume, so it cannot
+        # update the search index that holds who may see each document (2026-12-02: the
+        # refresh in #126 went nowhere). Say what to run instead.
+        log.append(f"readers may now view {len(granted)} more owned documents; to make them findable by "
+                   "text search, run in the paperless pod: python3 manage.py document_index reindex")
 
 print("paperless-rules: " + ("; ".join(log) if log else "nothing to change"))
