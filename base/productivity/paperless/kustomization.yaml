@@ -21,3 +21,4 @@ configMapGenerator:
       - rules/post_consume.py
       - rules/pre_consume.sh
       - rules/shrink_images.py
+      - rules/backfill_valid_until.py

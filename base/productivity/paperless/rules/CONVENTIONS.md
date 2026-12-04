@@ -118,3 +118,12 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
   read corrects it (sometimes with negative kWh).
 - Several kitchen statements exist for one job: they are successive versions; only the
   last is current (earlier ones are tagged Superseded).
+
+## Valid until (2026-12-04)
+
+Date field: the last day a policy, certificate, ID document or warranty covers. Set by
+`post_consume.py` for documents of type Insurance, Certificate, ID document or Warranty
+(and any whose text says "valid until"): from the text ("Valid until", "Expiry date",
+"Renewal date", "Period of insurance … to …"), else for Allianz policies the day before the
+receipt's anniversary. Documents filed earlier: `backfill_valid_until.py` (dry run first).
+Set it by hand where neither finds it. paperless-mcp's `renewals` lists what is due.
