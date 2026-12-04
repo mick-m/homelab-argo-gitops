@@ -91,6 +91,7 @@ custom_fields:
   - {name: Tax year, type: integer}                # payslips, share sales, Revenue documents
   - {name: Closing balance, type: monetary}        # share account value at period end (E*TRADE, Morgan Stanley), USD
   - {name: Loan balance, type: monetary}           # PTSB mortgage balance at the end of the statement, EUR
+  - {name: Valid until, type: date}                # last day a policy/certificate covers; post_consume.py, or by hand
 
 # Regular senders only: their matching rule. One-off correspondents stay in the UI.
 correspondents:

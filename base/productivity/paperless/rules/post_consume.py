@@ -597,6 +597,45 @@ def period_fields(name, doctype, title, created, content):
     return out
 
 
+# Valid until: the last day a policy, certificate or document covers, so "what do I need to
+# renew soon?" has an answer (paperless-mcp renewals). From the text where it says so ("Valid
+# until 02/02/2033", "Expiry date 17 Nov 2027", "Period of insurance 18/11/2026 to 17/11/2027"),
+# else, for Allianz policies (yearly), the day before the receipt's anniversary.
+_VD = r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})|(\d{1,2})(?:st|nd|rd|th)?\s+([A-Z][a-z]{2})[a-z]*\.?\s+(\d{4})"
+VALID_UNTIL = re.compile(r"(?:valid\s*(?:until|to|till)|expiry\s*date|date\s*of\s*expiry|expires?(?:\s*on)?|"
+                         r"renewal\s*date|policy\s*end(?:\s*date)?|cover\s*ends?(?:\s*on)?)\s*[:\-]?\s*(?:" + _VD + ")", re.I)
+PERIOD_OF_COVER = re.compile(r"period\s*of\s*(?:insurance|cover)[^0-9]{0,40}(?:" + _VD + r")\s*(?:to|-|–|until)\s*(?:" + _VD + ")", re.I)
+
+
+def _vd(g):
+    """A date from one _VD match's six groups: d/m/y or d Mon y."""
+    try:
+        if g[0]:
+            return datetime.date(int(g[2]), int(g[1]), int(g[0]))
+        if g[3] and g[4][:3].title() in MONTH_NUM:
+            return datetime.date(int(g[5]), MONTH_NUM[g[4][:3].title()], int(g[3]))
+    except ValueError:
+        return None
+    return None
+
+
+def valid_until(name, doctype, title, created, content):
+    """{"Valid until": date} for insurance, certificates and the like, or {}."""
+    t = re.sub(r"\s+", " ", content or "")
+    found = [d for m in VALID_UNTIL.finditer(t) if (d := _vd(m.groups()))]
+    found += [d for m in PERIOD_OF_COVER.finditer(t) if (d := _vd(m.groups()[6:]))]
+    # after the document's date, and not absurdly far off (a date of birth, a mortgage term)
+    found = [d for d in found if created < d <= created + datetime.timedelta(days=366 * 12)]
+    if found:
+        return {"Valid until": max(found)}
+    if name == "Allianz" and doctype == "Insurance":
+        try:
+            return {"Valid until": created.replace(year=created.year + 1) - datetime.timedelta(days=1)}
+        except ValueError:  # 29 February
+            return {"Valid until": created.replace(year=created.year + 1, day=28)}
+    return {}
+
+
 def set_fields(doc, values):
     from documents.models import CustomField, CustomFieldInstance
     for fname, value in values.items():
@@ -654,6 +693,12 @@ def main():
     except Exception as e:  # noqa: BLE001
         print(f"post_consume: {READERS_GROUP} not given view of {doc.pk}: {e}")
     name = doc.correspondent.name if doc.correspondent else ""
+    try:  # any sender: certificates and policies come from one-offs too
+        doctype0 = doc.document_type.name if doc.document_type else ""
+        if doctype0 in ("Insurance", "Certificate", "ID document", "Warranty") or "valid until" in (doc.content or "").lower():
+            set_fields(doc, valid_until(name, doctype0, doc.title, doc.created, doc.content))
+    except Exception as e:  # noqa: BLE001
+        print(f"post_consume: valid until not set for {doc.pk}: {e}")
     if doc.document_type and doc.document_type.name == "Manual":
         try:
             finish_manual(doc)
