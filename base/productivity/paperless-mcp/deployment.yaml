@@ -42,7 +42,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: paperless-mcp
-          image: ghcr.io/mick-m/paperless-mcp:sha-b957538
+          image: ghcr.io/mick-m/paperless-mcp:sha-0081d75
           ports:
             - containerPort: 8000
           env:
