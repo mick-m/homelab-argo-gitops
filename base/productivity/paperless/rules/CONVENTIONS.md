@@ -47,6 +47,7 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
 | Share sale | `<Broker> Sale WDAY YYYY-MM-DD (<shares> @ $<price>)` | E*TRADE Sale WDAY 2026-06-05 (43 @ $144.955) |
 | Revenue | `Revenue <Document kind> <tax year>` | Revenue Tax Credit Certificate 2026 |
 | Manual | `<Category> - <Brand Model>` | Guitar amplifier - Fender Tone Master FR-12 |
+| ID document | `<Document> - <Person> YYYY-MM` (issue month; none for birth certificates) | Passport - Jane Doe 2025-04 |
 | One-off documents | `<Category> - <Firm and detail> <date>` | Windows - Senator Windows contract 2023-09 |
 
 ## Document types
