@@ -48,6 +48,7 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
 | Revenue | `Revenue <Document kind> <tax year>` | Revenue Tax Credit Certificate 2026 |
 | Manual | `<Category> - <Brand Model>` | Guitar amplifier - Fender Tone Master FR-12 |
 | ID document | `<Document> - <Person> YYYY-MM` (issue month; none for birth certificates) | Passport - Jane Doe 2025-04 |
+| Warranty | `Warranty - <Brand product> YYYY-MM` (start month) | Warranty - Acme kettle 2026-03 |
 | One-off documents | `<Category> - <Firm and detail> <date>` | Windows - Senator Windows contract 2023-09 |
 
 ## Document types
@@ -65,6 +66,7 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
 | Payslip | One month's pay. |
 | Tax document | Revenue letters and certificates; the broker's W-8BEN. |
 | Insurance | Policies, schedules, renewals and premium receipts. |
+| Warranty | A product warranty or guarantee; Valid until is the last day it covers. |
 | Contract, Employment letter, Certificate, Reference, Lease / Tenancy, Report / Plans, Correspondence, ID document, Manual | As named. |
 
 ## Custom fields

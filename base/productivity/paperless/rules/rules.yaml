@@ -39,6 +39,7 @@ document_types:
   - {name: Mortgage, matching: none}        # set by the PTSB workflow
   - {name: Investment statement, matching: none}  # E*TRADE statements and cash recaps (workflow)
   - {name: Trade confirmation, matching: none}    # E*TRADE share sales (workflow)
+  - {name: Warranty, matching: none}       # by hand; post_consume.py already gives it Valid until
 
 tags:
   - {name: Sunnyside, matching: auto}
