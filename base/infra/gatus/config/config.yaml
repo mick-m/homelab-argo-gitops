@@ -179,6 +179,15 @@ endpoints:
       - "[BODY].res == pong"
     extra-labels: { notify: warning }
 
+  - name: Home Assistant
+    group: Apps
+    url: "https://ha.sunnyside.home/"
+    # Through Traefik, so this also fails (HTTP 400) if Home Assistant stops
+    # trusting the k3s proxies.
+    conditions:
+      - "[STATUS] < 400"
+    extra-labels: { notify: warning }
+
   - name: Paperless
     group: Apps
     url: "https://paperless.sunnyside.home/"

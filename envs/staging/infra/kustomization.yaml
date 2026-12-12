@@ -32,3 +32,16 @@ patches:
         path: /spec/tls/0/secretName
         value: staging-gatus-tls
 
+  - target:
+      kind: Ingress
+      name: home-assistant
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: staging-ha.sunnyside.home
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: staging-ha.sunnyside.home
+      - op: replace
+        path: /spec/tls/0/secretName
+        value: staging-home-assistant-tls

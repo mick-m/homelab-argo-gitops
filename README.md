@@ -18,7 +18,7 @@ homelab-argo-gitops/
 │   ├── utilities/                 # homepage, it-tools, open-webui, firecrawl, etc.
 │   ├── media/                     # plex, tautulli, metube
 │   ├── productivity/              # freshrss, mealie, nextcloud, paperless, searxng
-│   ├── infra/                     # gatus, guacamole
+│   ├── infra/                     # gatus, guacamole, home-assistant (proxy to the HAOS VM)
 │   └── monitoring/                # kube-prometheus-stack (Helm values)
 ├── envs/
 │   ├── staging/                   # Overlay per namespace: staging- hostname patches

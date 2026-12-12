@@ -36,6 +36,10 @@
         href: https://uptime.sunnyside.home
         icon: gatus.png
         description: Uptime checks (Gatus, managed in git)
+    - Home Assistant:
+        href: https://ha.sunnyside.home
+        icon: home-assistant.png
+        description: Home automation & voice (HAOS VM)
 
 - Productivity:
     - Nextcloud:
