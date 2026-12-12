@@ -4,10 +4,11 @@
 # base/monitoring/exporters/macos-node-exporter). Kubernetes mirrors the Endpoints
 # into an EndpointSlice, so Traefik sees it either way.
 #
-# Home Assistant rejects proxied requests (HTTP 400) unless the proxy is trusted:
-# its configuration.yaml needs http.use_x_forwarded_for + trusted_proxies listing
-# the k3s node IPs (prod 192.168.1.173, staging 192.168.1.251). See
-# homelab-ansible-bootstrap docs/network.md.
+# Home Assistant rejects proxied requests (HTTP 400) unless the proxy is trusted.
+# Set in its UI (Settings > System > Network; YAML http: is ignored since 2026.12):
+# port 8123, X-Forwarded-For on, trusted proxies = the k3s node IPs
+# (prod 192.168.1.173, staging 192.168.1.251). See homelab-ansible-bootstrap
+# docs/network.md.
 ---
 apiVersion: v1
 kind: Service
