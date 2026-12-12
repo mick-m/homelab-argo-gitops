@@ -29,7 +29,7 @@ spec:
               until nc -z guacamole-db 5432; do sleep 2; done
               echo "PostgreSQL is ready"
         - name: init-schema
-          image: guacamole/guacamole:latest@sha256:0b795bbc9cd95799d17ca4c781a33792039db332631cf8759fd0f5a94c7e55d2
+          image: guacamole/guacamole:latest@sha256:1d5fe56604fbe5bfbe006e888ba07dcc067ce57ba8ea4e10959c36ce8cd6a3be
           command:
             - sh
             - -c
@@ -63,7 +63,7 @@ spec:
               cpu: "1"
               memory: 512Mi
         - name: guacamole
-          image: guacamole/guacamole:latest@sha256:0b795bbc9cd95799d17ca4c781a33792039db332631cf8759fd0f5a94c7e55d2
+          image: guacamole/guacamole:latest@sha256:1d5fe56604fbe5bfbe006e888ba07dcc067ce57ba8ea4e10959c36ce8cd6a3be
           ports:
             - containerPort: 8080
               protocol: TCP
