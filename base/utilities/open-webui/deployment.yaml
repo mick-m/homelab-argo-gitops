@@ -56,6 +56,18 @@ spec:
               value: firecrawl
             - name: FIRECRAWL_API_BASE_URL
               value: http://firecrawl-api.utilities.svc:3002
+            # Voice input (mic button): speech-to-text is the Whisper API on the
+            # MacBook Pro (claude-homelab/tools/whisper_api.py, OpenAI-compatible,
+            # port 10400), over Tailscale like LM Studio; the Tailscale policy lets
+            # tag:k3s reach TCP 10400. Its API key is NOT set here: Mick adds a
+            # line for Open WebUI to ~/.config/wyoming-mlx/apikeys on the Pro and
+            # enters it in Admin > Settings > Audio. PersistentConfig, as above.
+            - name: AUDIO_STT_ENGINE
+              value: openai
+            - name: AUDIO_STT_OPENAI_API_BASE_URL
+              value: http://100.80.57.84:10400/v1
+            - name: AUDIO_STT_MODEL
+              value: whisper-1
           resources:
             requests:
               cpu: 100m
