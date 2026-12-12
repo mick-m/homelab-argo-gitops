@@ -1,0 +1,42 @@
+# Home Assistant runs outside the cluster (HAOS, VM 107 on pve2, 192.168.1.38:8123).
+# A Service with no selector plus a hand-written Endpoints object lets Traefik route
+# ha.sunnyside.home to it like any in-cluster app (same pattern as
+# base/monitoring/exporters/macos-node-exporter). Kubernetes mirrors the Endpoints
+# into an EndpointSlice, so Traefik sees it either way.
+#
+# Home Assistant rejects proxied requests (HTTP 400) unless the proxy is trusted:
+# its configuration.yaml needs http.use_x_forwarded_for + trusted_proxies listing
+# the k3s node IPs (prod 192.168.1.173, staging 192.168.1.251). See
+# homelab-ansible-bootstrap docs/network.md.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: home-assistant
+  namespace: infra
+  labels:
+    app.kubernetes.io/name: home-assistant
+    app.kubernetes.io/part-of: homelab
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8123
+      protocol: TCP
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: home-assistant
+  namespace: infra
+  labels:
+    app.kubernetes.io/name: home-assistant
+    app.kubernetes.io/part-of: homelab
+subsets:
+  - addresses:
+      - ip: 192.168.1.38
+    ports:
+      - name: http
+        port: 8123
+        protocol: TCP
