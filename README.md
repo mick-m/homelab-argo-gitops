@@ -56,7 +56,7 @@ Prod tracks the `prod` branch but has **no** `automated` sync policy. Fast-forwa
 
 | Namespace | Services |
 |-----------|----------|
-| `utilities` | homepage, it-tools, open-webui, openspeedtest, stirling-pdf, firecrawl, vane, kokoro-tts |
+| `utilities` | homepage, it-tools, open-webui, openspeedtest, stirling-pdf, firecrawl, vane |
 | `media` | plex, tautulli, metube |
 | `productivity` | freshrss, mealie, searxng, nextcloud (+db), paperless (+db) |
 | `infra` | gatus, guacamole (+db) |
