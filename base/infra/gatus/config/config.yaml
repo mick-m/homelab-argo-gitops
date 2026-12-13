@@ -179,6 +179,13 @@ endpoints:
       - "[BODY].res == pong"
     extra-labels: { notify: warning }
 
+  - name: Kokoro TTS (Home Assistant voice)
+    group: Apps
+    url: "tcp://192.168.1.173:30200"
+    conditions:
+      - "[CONNECTED] == true"
+    extra-labels: { notify: warning }
+
   - name: Home Assistant
     group: Apps
     url: "https://ha.sunnyside.home/"
