@@ -167,6 +167,7 @@ manufacturers:
   - {name: Eight Sleep, match: "Eight Sleep"}
   - {name: Ubiquiti, match: "Ubiquiti|(?<![A-Za-z])UniFi(?![A-Za-z])"}
   - {name: Bosch, match: "(?<![A-Za-z])Bosch(?![A-Za-z])"}
+  - {name: Daewoo, match: "(?<![A-Za-z])Daewoo(?![A-Za-z])"}
 
 # Mail rules: Paperless checks the mailbox every 10 minutes and imports matching PDF
 # attachments, which then go through the workflows below like any upload. The account
