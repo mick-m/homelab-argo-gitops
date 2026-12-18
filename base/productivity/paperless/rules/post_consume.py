@@ -54,7 +54,8 @@ from documents.models import Document
 
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 GAS = re.compile(r"^FGNG_\d+_\d+_(\d{2})-(\d{2})-(\d{4})_", re.I)
-ELEC = re.compile(r"^(\d{4})(\d{2})(\d{2})_CUS\d+_InvoiceElec_", re.I)
+# Electricity, and gas from Dec 2026 on: "20261214_CUS…_InvoiceGas_INV…_flri.PDF" (gas used to be FGNG_…).
+ELEC = re.compile(r"^(\d{4})(\d{2})(\d{2})_CUS\d+_Invoice(Elec|Gas)_", re.I)
 D = r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})"
 PERIOD = re.compile(r"Billing\s*Period[^0-9]{0,30}" + D + r"\s*(?:-|–|to)\s*" + D, re.I)
 
@@ -68,7 +69,8 @@ def flogas_title(original_filename, content):
         m = ELEC.match(original_filename or "")
         if not m:
             return None
-        kind, issued = "Electricity", datetime.date(int(m[1]), int(m[2]), int(m[3]))
+        kind = "Gas" if m[4].lower() == "gas" else "Electricity"
+        issued = datetime.date(int(m[1]), int(m[2]), int(m[3]))
     title = f"Flogas {kind} Bill {issued:%Y-%m}"
     p = PERIOD.search(content or "")
     if p and 1 <= int(p[2]) <= 12 and 1 <= int(p[5]) <= 12:
@@ -389,6 +391,9 @@ def bill_figures(name, title, content):
         units = r"([\d,]+(?:\.\d+)?)(-?) "
         if title.startswith("Flogas Gas"):
             lines = re.findall(r"Gas Used kWh " + units + r"([\d.]+) [A-Z]? ?cent/kWh " + MONEY, t)
+            # Layout from Dec 2026: "Gas Used kWh 2909 0.0839 9% €/kWh 244.07" (euro rate, VAT %).
+            # Its text layer repeats some lines, so a line read twice counts once.
+            lines += list(dict.fromkeys(re.findall(r"Gas Used kWh " + units + r"([\d.]+) \d+% €/kWh " + MONEY, t)))
         else:
             lines = re.findall(r"Units " + units + r"([\d.]+) \d+% €/kWh " + MONEY, t)
         kwh = sum((-1 if neg else 1) * float(k.replace(",", "")) for k, neg, _, _ in lines)
@@ -522,7 +527,9 @@ def workday_payslip(content):
 # Meter readings: <previous> <A|C|E|F> <present> <A|C|E|F>. Gas prints
 # "<meter> 7391 A 7395 E 4 M 11.6028 46 kWh"; electricity
 # "24hr <meter> 28/08/2026 27/10/2026 11750 A 12729 A".
-GAS_READ = re.compile(r"\b\d{3,6} ([ACEF]) \d{3,6} ([ACEF]) -?\d+-? M [\d.]+ -?\d+-? kWh")
+GAS_READ = re.compile(r"\b\d{3,6} ([ACEF]) \d{3,6} ([ACEF]) -?\d+-? M [\d.]+ -?\d+-? kWh"
+                      # Dec 2026 layout: "7395 E 7647 A A 252 m3" (the present read's letter can repeat)
+                      r"|\b\d{3,6} ([ACEF]) \d{3,6} ([ACEF])(?: [ACEF])? -?[\d,]+-? m3\b")
 ELEC_READ = re.compile(r"24hr \S+ \d{2}/\d{2}/\d{4}(?: \d{2}/\d{2}/\d{4})? \d+ ([ACEF]) \d+ ([ACEF])")
 
 
@@ -530,7 +537,8 @@ def estimated_read(title, content):
     """True if any present reading on a Flogas bill is an estimate (E)."""
     t = re.sub(r"\s+", " ", content or "")
     reads = (GAS_READ if title.startswith("Flogas Gas") else ELEC_READ).findall(t)
-    return any(present == "E" for _, present in reads)
+    # GAS_READ has two layouts: each match fills one (previous, present) pair, the other is empty.
+    return any("E" == (r[1] or r[3]) if len(r) == 4 else r[1] == "E" for r in reads)
 
 
 # Manuals: Manufacturer from the manufacturers list in rules.yaml (title first, then

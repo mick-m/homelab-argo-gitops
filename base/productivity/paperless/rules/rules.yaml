@@ -352,6 +352,12 @@ workflows:
     order: 10
     when: {correspondent: Flogas, filename: "FGNG*"}
     set: {title: "Flogas Gas Bill {{ created_year }}-{{ created_month }}", document_type: Bill, tags: [Utilities]}
+  # Gas bills downloaded from Dec 2026 on are named like the electricity ones
+  # ("20261214_CUS…_InvoiceGas_INV…_flri.PDF"); the old FGNG_ name no longer comes.
+  - name: "Title: Flogas gas bill (InvoiceGas)"
+    order: 10
+    when: {correspondent: Flogas, filename: "*InvoiceGas*"}
+    set: {title: "Flogas Gas Bill {{ created_year }}-{{ created_month }}", document_type: Bill, tags: [Utilities]}
   - name: "Title: Flogas electricity bill"
     order: 11
     when: {correspondent: Flogas, filename: "*InvoiceElec*"}
