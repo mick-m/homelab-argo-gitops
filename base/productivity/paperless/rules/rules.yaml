@@ -118,6 +118,7 @@ correspondents:
   - {name: Revolut, matching: none}
   - {name: Revenue, matching: none}
   - {name: Oxigen, matching: none}
+  - {name: Lidl Connect, matching: none}    # set by the Lidl Connect workflow (operator 1GLOBAL)
   - {name: Flogas, matching: exact, match: Flogas}
   - {name: Pure Telecom, matching: regex, match: "Pure Telecom|SIBT00007644"}
   - {name: Workday, matching: exact, match: Workday}
@@ -307,9 +308,12 @@ workflows:
     order: 8
     when: {content: "AIG Europe"}
     set: {correspondent: 25 Plus (AIG), document_type: Insurance}
+  # AIB's newer e-statements (estatement.pdf, 2026-12) have a letter-spaced text layer:
+  # "St at ement of Account w it h Allied Irish Banks". The plain phrase missed it and the
+  # Pure Telecom rule (direct debit) took the statement, so allow a space inside words.
   - name: "Title: AIB statement"
     order: 1
-    when: {content: "Statement of Account with Allied Irish Banks"}
+    when: {content_regex: "S ?t ?a ?t ?e ?m ?e ?n ?t\\s+o ?f\\s+A ?c ?c ?o ?u ?n ?t\\s+w ?i ?t ?h\\s+A ?l ?l ?i ?e ?d\\s+I ?r ?i ?s ?h\\s+B ?a ?n ?k ?s"}
     set: {title: "AIB Statement {{ created_year }}-{{ created_month }}", correspondent: AIB, document_type: Bank statement}
   # Revolut's export: account-statement_<from>_<to>_<lang>_<id>.pdf. Both the file
   # name and "Revolut Ltd" in the text, so an AIB statement listing a transfer to
@@ -355,6 +359,15 @@ workflows:
     order: 12
     when: {correspondent: Pure Telecom}
     set: {title: "Pure Telecom Bill {{ created_year }}-{{ created_month }}", document_type: Bill, tags: [Utilities]}
+  # Lidl Connect mobile: prepaid plan receipts (lc-invoice-YYMMDD.pdf), issued by the
+  # operator "TP Ireland Operations Limited t/a 1GLOBAL Operations (Ireland)"; the text says
+  # Lidl only in "Lidl Connect Unlimited" and the terms URL. post_consume.py titles them
+  # "Lidl Connect Receipt 2026-12-02" by payment date, Amount = Amount Paid (after
+  # discounts), Period start/end = the plan's "Valid dd/mm/yyyy-dd/mm/yyyy".
+  - name: "Receipt: Lidl Connect"
+    order: 13
+    when: {content_regex: "1GLOBAL Operations[\\s\\S]*[Ll]idl"}
+    set: {title: "Lidl Connect Receipt {{ created_year }}-{{ created_month }}-{{ created_day }}", correspondent: Lidl Connect, document_type: Receipt, tags: [Utilities]}
   - name: "Title: payslip"
     order: 20
     when: {document_type: Payslip}

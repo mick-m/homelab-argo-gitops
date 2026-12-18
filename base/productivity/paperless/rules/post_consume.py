@@ -86,7 +86,8 @@ TEXT_DATE = re.compile(r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|No
 def aib_title(content):
     """Returns (statement_date, title) for an AIB statement, or None."""
     text = re.sub(r"\s+", " ", content or "")
-    if AIB_MARK not in text.lower():
+    # Spaces removed: newer e-statements are letter-spaced ("St at ement of Account w it h").
+    if AIB_MARK.replace(" ", "") not in text.lower().replace(" ", ""):
         return None
     dates = []
     for d, m, y in TEXT_DATE.findall(text):
@@ -195,6 +196,22 @@ def irish_life_title(created, content):
 # Stripe receipts (mail rules import Receipt-*.pdf for these senders): "Date paid
 # November 26, 2026" (or "Paid on ..."), "Amount paid €110.70". Titled
 # "Anthropic Receipt 2026-11", dated by payment; Amount keeps its currency.
+# Lidl Connect (mobile, operator 1GLOBAL): "PAYMENT DATE 02/12/2026", "Amount Paid 8.99 €"
+# (after any discount), the plan's "Valid 07/12/2026-06/01/2027".
+LIDL_PAID_ON = re.compile(r"PAYMENT DATE (\d{2})/(\d{2})/(\d{4})")
+LIDL_PAID = re.compile(r"Amount Paid\s*(-?[\d,]+\.\d{2})\s*€")
+LIDL_VALID = re.compile(r"Valid (\d{2})/(\d{2})/(\d{4})\s*-\s*(\d{2})/(\d{2})/(\d{4})")
+
+
+def lidl_title(content):
+    """Returns (payment_date, title) for a Lidl Connect receipt, or None."""
+    m = LIDL_PAID_ON.search(re.sub(r"\s+", " ", content or ""))
+    if not m:
+        return None
+    paid = datetime.date(int(m[3]), int(m[2]), int(m[1]))
+    return paid, f"Lidl Connect Receipt {paid:%Y-%m-%d}"
+
+
 STRIPE = ("Anthropic", "Eight Sleep", "Glossika")
 STRIPE_DATE = re.compile(r"(?:Date paid|Paid on|Paid)\s+([A-Z][a-z]+)\s+(\d{1,2}),\s+(\d{4})")
 STRIPE_PAID = re.compile(r"Amount paid\s*([€£$])\s?([\d,]+\.\d{2})")
@@ -378,6 +395,10 @@ def bill_figures(name, title, content):
             p = re.search(r"Service\s*Charge.{0,40}?€\s?(\d+(?:[.,]\d{2})?)", t, re.I)
             if p:
                 out["Amount"] = float(p[1].replace(",", "."))
+    elif name == "Lidl Connect":
+        m = LIDL_PAID.search(t)
+        if m:
+            out["Amount"] = _m(m[1])
     elif name in STRIPE:
         m = STRIPE_PAID.search(t)
         if m:
@@ -560,7 +581,10 @@ def period_fields(name, doctype, title, created, content):
     out, t = {}, re.sub(r"\s+", " ", content or "")
     start = end = None
     m = SPAN.search(title)
-    if m:  # "AIB Statement 2025-04 (19 Mar–28 Apr)", years given only when the span crosses one
+    if name == "Lidl Connect" and (v := LIDL_VALID.search(t)):   # the plan period the payment buys
+        start = datetime.date(int(v[3]), int(v[2]), int(v[1]))
+        end = datetime.date(int(v[6]), int(v[5]), int(v[4]))
+    elif m:  # "AIB Statement 2025-04 (19 Mar–28 Apr)", years given only when the span crosses one
         ey = int(m[8]) if m[8] else int(m[1])
         end = datetime.date(ey, MONTH_NUM[m[7]], int(m[6]))
         sy = int(m[5]) if m[5] else (ey - 1 if MONTH_NUM[m[4]] > MONTH_NUM[m[7]] else ey)
@@ -728,6 +752,8 @@ def main():
         found = allianz_title(doc.original_filename, doc.content)
     elif name in STRIPE:
         found = stripe_title(name, doc.content)
+    elif name == "Lidl Connect":
+        found = lidl_title(doc.content)
     elif name == "PTSB":
         found = ptsb_title(doc.created, doc.added.date(), doc.content)
     elif name == "E*TRADE":
@@ -757,7 +783,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE", "Morgan Stanley") + STRIPE:
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE", "Morgan Stanley", "Lidl Connect") + STRIPE:
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
