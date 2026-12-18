@@ -41,6 +41,7 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
 | Bin service | `Oxigen Bill YYYY-MM (<period of cover>)`, `Oxigen Receipt YYYY-MM` | Oxigen Bill 2026-09 (1 Sep 2026–28 Feb 2027) |
 | Payslip | `<Employer> Payslip YYYY-MM` (pay period month) | Workday Payslip 2026-11 |
 | Receipt (subscriptions) | `<Sender> Receipt YYYY-MM-DD` (date paid) | Anthropic Receipt 2026-11-26 |
+| Mobile phone bill | `GoMo Bill YYYY-MM` (billing month); Period start/end = the monthly charge period | GoMo Bill 2026-03 |
 | Mobile phone (prepaid) | `Lidl Connect Receipt YYYY-MM-DD` (date paid); Period start/end = the plan period paid for | Lidl Connect Receipt 2026-12-02 |
 | Insurance | `<Insurer> <Kind> insurance - <document> YYYY` | Allianz Home insurance 2026-11 |
 | Mortgage statement | `PTSB Mortgage statement YYYY`, or `YYYY (year to date)` | PTSB Mortgage statement 2025 |
@@ -107,7 +108,7 @@ mail rules) and `post_consume.py` (titles, dates and fields set after import).
   Workday restricted stock (RSUs). Their documents mention Workday; the employer's own
   documents are under **Workday**.
 - **Flogas** supplies gas and electricity; **Oxigen** collects bins; **Pure Telecom** is
-  broadband; **Lidl Connect** is the mobile phone plan (receipts are issued by its operator,
+  broadband; **GoMo** and **Lidl Connect** are mobile phone plans (receipts are issued by its operator,
   1GLOBAL; Amount is what was paid, after any discount).
 - **Revenue** = the Irish tax authority.
 

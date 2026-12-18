@@ -119,6 +119,7 @@ correspondents:
   - {name: Revenue, matching: none}
   - {name: Oxigen, matching: none}
   - {name: Lidl Connect, matching: none}    # set by the Lidl Connect workflow (operator 1GLOBAL)
+  - {name: GoMo, matching: none}            # mobile; set by the GoMo workflow (bank statements list its direct debit)
   - {name: Flogas, matching: exact, match: Flogas}
   - {name: Pure Telecom, matching: regex, match: "Pure Telecom|SIBT00007644"}
   - {name: Workday, matching: exact, match: Workday}
@@ -368,6 +369,14 @@ workflows:
     order: 13
     when: {content_regex: "1GLOBAL Operations[\\s\\S]*[Ll]idl"}
     set: {title: "Lidl Connect Receipt {{ created_year }}-{{ created_month }}-{{ created_day }}", correspondent: Lidl Connect, document_type: Receipt, tags: [Utilities]}
+  # GoMo mobile bills (<bill number>_bill.pdf from my.gomo.ie). "Your bill at a glance"
+  # keeps the contract summary and letters out. post_consume.py titles them "GoMo Bill
+  # 2026-03" by the billing date (2-digit years: "02 Mar 26"), Amount = "Your bill for this
+  # month", Period start/end = the "Monthly charge period" the bill charges for.
+  - name: "Bill: GoMo"
+    order: 14
+    when: {content_regex: "Your bill at a glance[\\s\\S]{0,300}gomo\\.ie"}
+    set: {title: "GoMo Bill {{ created_year }}-{{ created_month }}", correspondent: GoMo, document_type: Bill, tags: [Utilities]}
   - name: "Title: payslip"
     order: 20
     when: {document_type: Payslip}

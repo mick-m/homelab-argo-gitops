@@ -212,6 +212,25 @@ def lidl_title(content):
     return paid, f"Lidl Connect Receipt {paid:%Y-%m-%d}"
 
 
+# GoMo mobile bills: "Billing date 02 Mar 26", "Monthly charge period 01 Mar 26 - 31 Mar 26",
+# "Your bill for this month € 12.99" (2-digit years).
+_GD = r"(\d{1,2}) ([A-Z][a-z]{2}) (\d{2})"
+GOMO_BILLED = re.compile(r"Billing date " + _GD)
+GOMO_PERIOD = re.compile(r"Monthly charge period " + _GD + r"\s*-\s*" + _GD)
+GOMO_AMOUNT = re.compile(r"Your bill for this month\s*€\s*(-?[\d,]+\.\d{2})")
+
+
+def _gd(d, m, y):
+    return datetime.date(2000 + int(y), MON.index(m) + 1, int(d)) if m in MON else None
+
+
+def gomo_title(content):
+    """Returns (billing_date, title) for a GoMo bill, or None."""
+    m = GOMO_BILLED.search(re.sub(r"\s+", " ", content or ""))
+    billed = m and _gd(*m.groups())
+    return (billed, f"GoMo Bill {billed:%Y-%m}") if billed else None
+
+
 STRIPE = ("Anthropic", "Eight Sleep", "Glossika")
 STRIPE_DATE = re.compile(r"(?:Date paid|Paid on|Paid)\s+([A-Z][a-z]+)\s+(\d{1,2}),\s+(\d{4})")
 STRIPE_PAID = re.compile(r"Amount paid\s*([€£$])\s?([\d,]+\.\d{2})")
@@ -395,6 +414,10 @@ def bill_figures(name, title, content):
             p = re.search(r"Service\s*Charge.{0,40}?€\s?(\d+(?:[.,]\d{2})?)", t, re.I)
             if p:
                 out["Amount"] = float(p[1].replace(",", "."))
+    elif name == "GoMo":
+        m = GOMO_AMOUNT.search(t)
+        if m:
+            out["Amount"] = _m(m[1])
     elif name == "Lidl Connect":
         m = LIDL_PAID.search(t)
         if m:
@@ -584,6 +607,8 @@ def period_fields(name, doctype, title, created, content):
     if name == "Lidl Connect" and (v := LIDL_VALID.search(t)):   # the plan period the payment buys
         start = datetime.date(int(v[3]), int(v[2]), int(v[1]))
         end = datetime.date(int(v[6]), int(v[5]), int(v[4]))
+    elif name == "GoMo" and (v := GOMO_PERIOD.search(t)):        # the month the bill charges for
+        start, end = _gd(*v.groups()[:3]), _gd(*v.groups()[3:])
     elif m:  # "AIB Statement 2025-04 (19 Mar–28 Apr)", years given only when the span crosses one
         ey = int(m[8]) if m[8] else int(m[1])
         end = datetime.date(ey, MONTH_NUM[m[7]], int(m[6]))
@@ -754,6 +779,8 @@ def main():
         found = stripe_title(name, doc.content)
     elif name == "Lidl Connect":
         found = lidl_title(doc.content)
+    elif name == "GoMo":
+        found = gomo_title(doc.content)
     elif name == "PTSB":
         found = ptsb_title(doc.created, doc.added.date(), doc.content)
     elif name == "E*TRADE":
@@ -783,7 +810,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"post_consume: search index not updated for {doc.pk}: {e}")
         print(f"post_consume: document {doc.pk} -> {found[0]} '{found[1]}'")
-    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE", "Morgan Stanley", "Lidl Connect") + STRIPE:
+    elif found is None and name in ("AIB", "Revolut", "Oxigen", "Flogas", "Pure Telecom", "Allianz", "E*TRADE", "Morgan Stanley", "Lidl Connect", "GoMo") + STRIPE:
         print(f"post_consume: {name} document {doc.pk} not recognised; title left as is")
     try:
         if name == "Flogas" and estimated_read(doc.title, doc.content):
