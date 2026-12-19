@@ -133,3 +133,10 @@ Date field: the last day a policy, certificate, ID document or warranty covers. 
 "Renewal date", "Period of insurance … to …"), else for Allianz policies the day before the
 receipt's anniversary. Documents filed earlier: `backfill_valid_until.py` (dry run first).
 Set it by hand where neither finds it. paperless-mcp's `renewals` lists what is due.
+
+## Tests
+
+`tests/test_rules.py` checks the workflows and post_consume.py against synthetic
+documents in each supplier's layout (no real figures: this repo is public). It runs on
+every pull request that touches `rules/`. When a supplier changes its layout or file
+name, add the new layout there first, then fix the rule until it passes.

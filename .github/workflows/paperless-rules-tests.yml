@@ -1,0 +1,29 @@
+name: Paperless rules tests
+# Regression tests for rules.yaml and post_consume.py (synthetic documents only).
+on:
+  pull_request:
+    paths:
+      - "base/productivity/paperless/rules/**"
+      - ".github/workflows/paperless-rules-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "base/productivity/paperless/rules/**"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  test:
+    name: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install
+        run: python3 -m pip install --quiet pytest pyyaml
+      - name: Test
+        run: python3 -m pytest -q -p no:cacheprovider base/productivity/paperless/rules/tests
