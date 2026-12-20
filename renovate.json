@@ -64,8 +64,8 @@
       "automerge": false
     },
     {
-      "description": "Block major upgrades for stateful services (require manual DB migration)",
-      "matchPackageNames": ["postgres", "redis"],
+      "description": "Block major upgrades for stateful services (require manual DB migration). Includes Immich's own Postgres image: 14 -> 16 cannot open the old data directory (2026-12-20).",
+      "matchPackageNames": ["postgres", "redis", "ghcr.io/immich-app/postgres"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     }
