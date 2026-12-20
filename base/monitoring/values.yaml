@@ -93,8 +93,10 @@ alertmanager:
         pushover_configs:
           - token_file: /etc/alertmanager/secrets/pushover-credentials/token
             user_key_file: /etc/alertmanager/secrets/pushover-credentials/user-key
-            # 1 = high priority: bypasses the user's Pushover quiet hours
-            priority: '{{ if eq .Status "firing" }}1{{ else }}-1{{ end }}'
+            # 0 = normal priority, same as warnings: respects Pushover quiet hours
+            # (00:00-08:00). Homelab alerts must never wake anyone; critical
+            # alerts still get faster grouping and hourly repeats below.
+            priority: '{{ if eq .Status "firing" }}0{{ else }}-1{{ end }}'
             title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
             message: '{{ range .Alerts }}{{ if .Annotations.summary }}{{ .Annotations.summary }}{{ else }}{{ .Annotations.description }}{{ end }}{{ "\n" }}{{ end }}'
             url: https://grafana.sunnyside.home/alerting/list
