@@ -27,7 +27,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: immich-ml
-          image: ghcr.io/immich-app/immich-machine-learning:v3.3.0
+          image: ghcr.io/immich-app/immich-machine-learning:v3.4.3
           ports:
             - containerPort: 3003
               protocol: TCP
