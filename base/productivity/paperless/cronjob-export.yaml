@@ -54,7 +54,7 @@ spec:
                   mountPath: /nas
           containers:
             - name: export
-              image: ghcr.io/paperless-ngx/paperless-ngx:3.4.1   # keep in step with deployment.yaml
+              image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2   # keep in step with deployment.yaml
               workingDir: /usr/src/paperless/src
               command: ["sh", "-c"]
               # --delete: drop files from the export when the document was deleted.

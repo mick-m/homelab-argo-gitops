@@ -26,7 +26,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: apply-rules
-          image: ghcr.io/paperless-ngx/paperless-ngx:3.4.1   # keep in step with deployment.yaml
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2   # keep in step with deployment.yaml
           workingDir: /usr/src/paperless/src
           command: ["sh", "-c"]
           # Paperless logs to $DATA_DIR/log; this pod has an empty data dir.
