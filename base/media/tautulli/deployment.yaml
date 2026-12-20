@@ -20,7 +20,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: tautulli
-          image: linuxserver/tautulli:v2.18.2-ls250
+          image: linuxserver/tautulli:v2.19.2-ls257
           ports:
             - containerPort: 8181
               protocol: TCP
