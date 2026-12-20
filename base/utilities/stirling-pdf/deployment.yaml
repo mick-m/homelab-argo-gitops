@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: stirling-pdf
-          image: frooodle/s-pdf:3.2.2
+          image: frooodle/s-pdf:3.6.2
           ports:
             - containerPort: 8080
               protocol: TCP
