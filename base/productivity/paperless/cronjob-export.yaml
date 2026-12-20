@@ -41,7 +41,7 @@ spec:
             # The export folder must exist and belong to 3000 before the exporter
             # (not root) writes to it. This NFS export lets root chown.
             - name: prepare-export-dir
-              image: busybox:1.37
+              image: busybox:1.38
               securityContext:
                 runAsUser: 0
                 runAsGroup: 0
