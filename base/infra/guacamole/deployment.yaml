@@ -51,7 +51,7 @@ spec:
               mountPath: /schema
       containers:
         - name: guacd
-          image: guacamole/guacd:latest@sha256:0c77c2c79845c460d69f877fb7ee72cabe81853a54af446f3298e4799f888d8c
+          image: guacamole/guacd:latest@sha256:f0eca149b5dc540d52882238f5561b1629b172951a6af484da4854fb10907efb
           ports:
             - containerPort: 4822
               protocol: TCP
