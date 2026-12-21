@@ -34,7 +34,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: immich-server
-          image: ghcr.io/immich-app/immich-server:v3.3.0
+          image: ghcr.io/immich-app/immich-server:v3.4.3
           ports:
             - containerPort: 2283
               protocol: TCP
