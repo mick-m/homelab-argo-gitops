@@ -6,20 +6,6 @@ resources:
 patches:
   - target:
       kind: Ingress
-      name: guacamole
-    patch: |
-      - op: replace
-        path: /spec/rules/0/host
-        value: staging-guac.sunnyside.home
-      - op: replace
-        path: /spec/tls/0/hosts/0
-        value: staging-guac.sunnyside.home
-      - op: replace
-        path: /spec/tls/0/secretName
-        value: staging-guacamole-tls
-
-  - target:
-      kind: Ingress
       name: gatus
     patch: |
       - op: replace
