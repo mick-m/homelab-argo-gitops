@@ -33,8 +33,11 @@ grafana:
       cpu: 100m
       memory: 128Mi
     limits:
-      cpu: 200m
-      memory: 256Mi
+      # 2026-12-21, chart 90.2 (Grafana 13.2.4): OOMKilled at 256Mi and pinned at the 200m CPU
+      # limit while starting. Prod's grafana container was already at 447Mi of 512Mi on 13.2.x.
+      # Limits are ceilings, not reservations.
+      cpu: 500m
+      memory: 1Gi
   extraInitContainers:
     - name: fix-datasource-uids
       image: busybox:latest@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
