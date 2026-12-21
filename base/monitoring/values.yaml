@@ -132,7 +132,9 @@ grafana:
       memory: 256Mi
     limits:
       cpu: 500m
-      memory: 512Mi
+      # 2026-12-21: the grafana container used 447Mi of 512Mi on 13.2.x, and 13.2.4 (chart 90.2)
+      # was OOMKilled on staging at its 256Mi limit. Raised before 90.2 reaches prod.
+      memory: 1Gi
   extraInitContainers:
     - name: fix-datasource-uids
       image: busybox:latest@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
