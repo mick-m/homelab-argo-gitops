@@ -53,6 +53,12 @@ spec:
               value: eng
             - name: PAPERLESS_URL
               value: https://paperless.sunnyside.home
+            # In-cluster names paperless-mcp and paperless-gpt call Paperless by. Since 3.5 an
+            # unset ALLOWED_HOSTS means only PAPERLESS_URL's host (+ localhost), and these got
+            # 400 Bad Request (tested on staging with 3.6.2, 2026-12-21). PAPERLESS_URL's host is
+            # added to this list automatically, so prod and staging keep their web names.
+            - name: PAPERLESS_ALLOWED_HOSTS
+              value: paperless.productivity.svc.cluster.local,paperless.productivity.svc,paperless,localhost
             - name: PAPERLESS_TIME_ZONE
               value: Europe/Dublin
             # Poll consume/ (an NFS mount Mick writes to over SMB: file events from
