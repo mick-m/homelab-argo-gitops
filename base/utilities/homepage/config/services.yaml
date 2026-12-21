@@ -24,10 +24,6 @@
         href: https://argocd.sunnyside.home
         icon: argo-cd.png
         description: GitOps continuous delivery
-    - Apache Guacamole:
-        href: https://guac.sunnyside.home/guacamole/
-        icon: guacamole.png
-        description: Remote desktop gateway
     - Grafana:
         href: https://grafana.sunnyside.home
         icon: grafana.png

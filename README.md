@@ -18,7 +18,7 @@ homelab-argo-gitops/
 │   ├── utilities/                 # homepage, it-tools, open-webui, firecrawl, etc.
 │   ├── media/                     # plex, tautulli, metube
 │   ├── productivity/              # freshrss, mealie, nextcloud, paperless, searxng
-│   ├── infra/                     # gatus, guacamole, home-assistant (proxy to the HAOS VM)
+│   ├── infra/                     # gatus, home-assistant (proxy to the HAOS VM)
 │   └── monitoring/                # kube-prometheus-stack (Helm values)
 ├── envs/
 │   ├── staging/                   # Overlay per namespace: staging- hostname patches
@@ -59,7 +59,7 @@ Prod tracks the `prod` branch but has **no** `automated` sync policy. Fast-forwa
 | `utilities` | homepage, it-tools, open-webui, openspeedtest, stirling-pdf, firecrawl, vane |
 | `media` | plex, tautulli, metube |
 | `productivity` | freshrss, mealie, searxng, nextcloud (+db), paperless (+db) |
-| `infra` | gatus, guacamole (+db) |
+| `infra` | gatus |
 | `monitoring` | kube-prometheus-stack (Helm), graphite-exporter (TrueNAS metrics) |
 
 ## Monitoring
