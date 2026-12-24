@@ -257,27 +257,37 @@ endpoints:
       - "[BODY].database == ok"
     extra-labels: { notify: warning }
 
-  # ------------------------------------------- local AI (MacBook Pro, sleeps)
+  # ------------------------------------------- local AI (Mac Studio, always on)
+  # Mac Studio M5 Max in the attic (since 2026-12-23; the MacBook Pro before it
+  # slept, so these were notify: none). Reached over Tailscale; each port must be
+  # in the Tailscale tag:k3s grant (docs/network.md in the Ansible repo).
   - name: LM Studio (9B)
     group: Local AI
     url: "tcp://100.80.57.84:1234"
     conditions:
       - "[CONNECTED] == true"
-    extra-labels: { notify: none }
+    extra-labels: { notify: warning }
 
   - name: Splash (Qwen3.6 35B-A3B)
     group: Local AI
     url: "tcp://100.80.57.84:8000"
     conditions:
       - "[CONNECTED] == true"
-    extra-labels: { notify: none }
+    extra-labels: { notify: warning }
+
+  - name: Splash (Qwen3.8 27B)
+    group: Local AI
+    url: "tcp://100.80.57.84:8001"
+    conditions:
+      - "[CONNECTED] == true"
+    extra-labels: { notify: warning }
 
   - name: Whisper API + subtitles
     group: Local AI
     url: "tcp://100.80.57.84:10400"
     conditions:
       - "[CONNECTED] == true"
-    extra-labels: { notify: none }
+    extra-labels: { notify: warning }
 
   # Kokoro TTS for Home Assistant's spoken replies (launchd local.wyoming-kokoro,
   # claude-homelab/tools/kokoro_setup.sh). Needs tcp:10500 in the Tailscale
@@ -287,4 +297,4 @@ endpoints:
     url: "tcp://100.80.57.84:10500"
     conditions:
       - "[CONNECTED] == true"
-    extra-labels: { notify: none }
+    extra-labels: { notify: warning }
