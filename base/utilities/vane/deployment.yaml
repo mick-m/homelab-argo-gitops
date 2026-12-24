@@ -1,7 +1,7 @@
 # Vane (formerly Perplexica): AI answer engine. The slim image has no bundled
 # SearXNG and uses the in-cluster one, which must have the JSON output format
 # enabled (search.formats in its settings.yml, kept on searxng-data).
-# The LLM is LM Studio on Mick's MacBook Pro (http://100.80.57.84:1234/v1, via
+# The LLM is LM Studio on Mick's Mac Studio (http://100.80.57.84:1234/v1, via
 # Tailscale), configured in Vane's setup screen with the LM Studio token; that
 # config lives in /home/vane/data, not in this repo.
 apiVersion: apps/v1

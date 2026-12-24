@@ -2,7 +2,7 @@
 # for Paperless-ngx documents using an LLM, and writes them back through
 # Paperless's API. Paperless itself is unchanged.
 #
-# - LLM: LM Studio on Mick's MacBook Pro over Tailscale, model qwen/qwen3.5-9b
+# - LLM: LM Studio on Mick's Mac Studio over Tailscale, model qwen/qwen3.5-9b
 #   (as Open WebUI and Vane). Only works while that Mac is awake with LM Studio
 #   running; documents processed meanwhile get the paperless-gpt-failed tag.
 # - Kept for OCR of hard scans only (Mick, 2026-11-27). Titles, tags,

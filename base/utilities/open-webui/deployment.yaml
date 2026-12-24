@@ -26,7 +26,7 @@ spec:
           env:
             - name: TZ
               value: Europe/Dublin
-            # Models are served by LM Studio on Mick's MacBook Pro 14" M1 Max
+            # Models are served by LM Studio on Mick's Mac Studio M5 Max (MacBook Pro M1 Max before 2026-12-23)
             # (OpenAI-compatible API, port 1234, "Serve on Local Network" on),
             # reached over Tailscale because Internal -> Trusted is blocked on the
             # LAN. LM Studio requires an API token. It is NOT set here: it lives
@@ -57,7 +57,7 @@ spec:
             - name: FIRECRAWL_API_BASE_URL
               value: http://firecrawl-api.utilities.svc:3002
             # Voice input (mic button): speech-to-text is the Whisper API on the
-            # MacBook Pro (claude-homelab/tools/whisper_api.py, OpenAI-compatible,
+            # Mac Studio (claude-homelab/tools/whisper_api.py, OpenAI-compatible,
             # port 10400), over Tailscale like LM Studio; the Tailscale policy lets
             # tag:k3s reach TCP 10400. Its API key is NOT set here: Mick adds a
             # line for Open WebUI to ~/.config/wyoming-mlx/apikeys on the Pro and
@@ -69,7 +69,7 @@ spec:
             - name: AUDIO_STT_MODEL
               value: whisper-1
             # Read-aloud (speaker button): Kokoro-82M via the same Whisper API on the
-            # MacBook Pro (tts_kokoro.py, POST /v1/audio/speech), same key, entered in
+            # Mac Studio (tts_kokoro.py, POST /v1/audio/speech), same key, entered in
             # Admin > Settings > Audio. Voices: bm_/bf_ British, am_/af_ American.
             - name: AUDIO_TTS_ENGINE
               value: openai
