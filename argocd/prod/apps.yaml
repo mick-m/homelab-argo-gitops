@@ -58,7 +58,7 @@ spec:
     # Helm chart for kube-prometheus-stack
     - repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
-      targetRevision: "90.2.0"
+      targetRevision: "96.9.5"
       helm:
         skipCrds: true
         valueFiles:
