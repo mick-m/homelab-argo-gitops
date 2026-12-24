@@ -78,7 +78,13 @@ spec:
             - name: photos
               mountPath: /mnt/photos
               readOnly: true
+            # Recommended since v4: ephemeral cache (reverse geocoding data first).
+            - name: cache
+              mountPath: /cache
       volumes:
+        - name: cache
+          emptyDir:
+            sizeLimit: 2Gi
         - name: library
           nfs:
             server: 192.168.1.202
