@@ -5,6 +5,7 @@ resources:
   - proxmox-exporter
   - truenas-graphite
   - macos-node-exporter
+  - tunnel-probe
   - nextcloud-exporter
   - cert-manager-alerts
   - homelab-alerts

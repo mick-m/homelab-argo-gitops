@@ -104,6 +104,45 @@ spec:
     # The daily brief (base/productivity/today): a run can fail, or never start,
     # without anything being "down" — the page still serves yesterday's brief.
     # Suspended CronJobs (staging) are ignored.
+    # NordVPN tunnel (sunnyside-tunnel, VLAN 50), seen from the tunnel-probe LXC
+    # (../tunnel-probe). On 2026-12-23 Nord retired the ie239 server and Tunnel had
+    # no internet until someone noticed; the kill switch held (no leak).
+    - name: homelab-tunnel
+      rules:
+        - alert: TunnelInternetDown
+          expr: max(tunnel_internet_ok{job="tunnel-probe"}) == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No internet on sunnyside-tunnel"
+            description: "The tunnel probe on VLAN 50 has had no working HTTPS for 5 minutes. Check UniFi > VPN > VPN Client nord-ie (Established?). If Nord retired the server, replace the config file in place (AGENTS.md 2026-12-23); never Remove and re-add nord-ie."
+        - alert: TunnelLeakingHomeIP
+          expr: max(tunnel_internet_ok{job="tunnel-probe"}) == 1 and max(tunnel_vpn_protected{job="tunnel-probe"}) == 0
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "sunnyside-tunnel traffic is NOT going through NordVPN"
+            description: "The tunnel probe reaches the internet but Nord says its public IP isn't a Nord address: Tunnel devices are using the home IP. Check the 'sunnyside-tunnel via Nord' route in UniFi's Policy Table and the nord-ie kill switch."
+        - alert: TunnelDNSDown
+          expr: max(tunnel_dns_ok{job="tunnel-probe"}) == 0 and max(tunnel_internet_ok{job="tunnel-probe"}) == 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "DNS isn't resolving on sunnyside-tunnel"
+            description: "The tunnel probe can reach the internet but names don't resolve. Tunnel's DHCP DNS is Nord's 103.86.96.100 / 103.86.99.100 (set 2026-12-23)."
+        - alert: TunnelProbeSilent
+          expr: |
+            (time() - max(tunnel_check_last_run_seconds{job="tunnel-probe"})) > 600
+              or absent(up{job="tunnel-probe"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The NordVPN tunnel probe isn't reporting"
+            description: "No fresh results from the tunnel probe (LXC 120 on pve, 192.168.50.8:9100) for 10+ minutes, so tunnel outages and leaks would go unnoticed. Check the LXC is running and that UniFi still allows k3s -> 192.168.50.8:9100."
     - name: homelab-jobs
       rules:
         - alert: HomelabDailyBriefStale
