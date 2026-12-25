@@ -266,8 +266,7 @@
   "openai.api_base_urls": [
     "https://api.openai.com/v1",
     "http://100.80.57.84:1234/v1",
-    "http://100.80.57.84:8000/v1",
-    "http://100.80.57.84:8001/v1"
+    "http://100.80.57.84:8000/v1"
   ],
   "openai.api_configs": {
     "0": {
@@ -289,19 +288,7 @@
       "enable": true,
       "forward_cookies": false,
       "model_ids": [
-        "incoai/Qwen3.6-35B-A3B-Splash"
-      ],
-      "passthrough_params": [],
-      "prefix_id": "",
-      "tags": []
-    },
-    "3": {
-      "auth_type": "bearer",
-      "connection_type": "external",
-      "enable": true,
-      "forward_cookies": false,
-      "model_ids": [
-        "incoai/Qwen3.8-27B-Splash"
+        "incoai/Qwen4-35B-A3B-Splash"
       ],
       "passthrough_params": [],
       "prefix_id": "",
@@ -310,7 +297,6 @@
   },
   "openai.api_keys": [
     "",
-    "REDACTED - enter by hand in Admin > Settings",
     "REDACTED - enter by hand in Admin > Settings",
     "REDACTED - enter by hand in Admin > Settings"
   ],

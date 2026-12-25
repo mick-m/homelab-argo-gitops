@@ -8,7 +8,7 @@ live in Open WebUI's database (PersistentConfig), which overrides the env vars i
 deployment.yaml.
 
 Secrets are replaced with "REDACTED - enter by hand in Admin > Settings": the LM
-Studio token (connection 1) and the Splash token (connections 2 and 3, the same key) in
+Studio token (connection 1) and the Splash token (connection 2) in
 `openai.api_keys`, and `web.loader.firecrawl_api_key`.
 
 Restore on a fresh install: Admin Panel > Settings > Database > Import Config,
@@ -16,3 +16,5 @@ then re-enter those secrets under Connections and Web Search.
 
 Not covered: users, chats, and per-model settings (system prompts, advanced
 params), which live in other tables. Re-export after significant changes.
+2026-12-25: Qwen3.6 retired; Splash serves only Qwen4-35B-A3B on :8000 (connection 2, Model IDs
+filter incoai/Qwen4-35B-A3B-Splash); the :8001 connection was removed.

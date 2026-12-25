@@ -268,16 +268,9 @@ endpoints:
       - "[CONNECTED] == true"
     extra-labels: { notify: warning }
 
-  - name: Splash (Qwen3.6 35B-A3B)
+  - name: Splash (Qwen4 35B-A3B)
     group: Local AI
     url: "tcp://100.80.57.84:8000"
-    conditions:
-      - "[CONNECTED] == true"
-    extra-labels: { notify: warning }
-
-  - name: Splash (Qwen3.8 27B)
-    group: Local AI
-    url: "tcp://100.80.57.84:8001"
     conditions:
       - "[CONNECTED] == true"
     extra-labels: { notify: warning }
