@@ -1,3 +1,27 @@
+# open-webui-local is the live data volume (SQLite DB, uploads, vector DB).
+# local-path, because SQLite does not belong on NFS: measured 2026-12-25 from
+# the pod, 52 ms per committed write on nfs-client vs 3 ms on local disk, which
+# made page loads and switching chats sluggish. k3s-prod's disk is in the
+# nightly Proxmox backup, so the data is still backed up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: open-webui-local
+  namespace: utilities
+  labels:
+    app.kubernetes.io/name: open-webui
+    app.kubernetes.io/part-of: homelab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+# open-webui-data: the old NFS volume. Only read once, by the migrate-from-nfs
+# init container in deployment.yaml. Remove both in a follow-up PR once the
+# local-path volume has been in use for a while.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
