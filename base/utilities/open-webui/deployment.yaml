@@ -8,6 +8,10 @@ metadata:
     app.kubernetes.io/part-of: homelab
 spec:
   replicas: 1
+  # Recreate: never two pods on the SQLite DB at once (and the one-time copy
+  # below must only run once the old pod has stopped).
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: open-webui
@@ -17,6 +21,34 @@ spec:
         app.kubernetes.io/name: open-webui
         app.kubernetes.io/part-of: homelab
     spec:
+      # One-time move of the data from the old NFS volume to local-path. Does
+      # nothing once /new/.migrated-from-nfs exists. Refuses to overwrite a
+      # non-empty volume that has no marker. Remove in the follow-up PR.
+      initContainers:
+        - name: migrate-from-nfs
+          image: ghcr.io/open-webui/open-webui:main@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              if [ -f /new/.migrated-from-nfs ]; then
+                echo "already migrated"; exit 0
+              fi
+              if [ -n "$(ls -A /new)" ]; then
+                echo "local volume not empty and no marker: refusing to copy"; ls -la /new; exit 1
+              fi
+              echo "copying NFS data to local-path"
+              cp -a /old/. /new/
+              du -sh /old /new
+              date > /new/.migrated-from-nfs
+              echo "done"
+          volumeMounts:
+            - name: legacy-nfs
+              mountPath: /old
+              readOnly: true
+            - name: data
+              mountPath: /new
       containers:
         - name: open-webui
           image: ghcr.io/open-webui/open-webui:main@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
@@ -103,5 +135,8 @@ spec:
               mountPath: /app/backend/data
       volumes:
         - name: data
+          persistentVolumeClaim:
+            claimName: open-webui-local
+        - name: legacy-nfs
           persistentVolumeClaim:
             claimName: open-webui-data
